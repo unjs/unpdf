@@ -1,9 +1,12 @@
 import antfu from '@antfu/eslint-config'
 
-const config: ReturnType<typeof antfu> = antfu().append(
+const config: ReturnType<typeof antfu> = antfu({
+  stylistic: false,
+}).append(
   {
     rules: {
-      'antfu/reasonable-newline': 'off',
+      // Ignore rules clashing with Oxfmt
+      'unicorn/number-literal-case': 'off',
     },
   },
   {

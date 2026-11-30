@@ -33,6 +33,7 @@ jobs:
       - run: pnpm run test:types
       - run: pnpm run test:types:dist
       - run: pnpm run lint
+      - run: pnpm run format:check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
