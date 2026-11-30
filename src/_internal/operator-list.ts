@@ -56,21 +56,17 @@ export function* walkOperatorList(
 
     if (fn === ops.save) {
       stateStack.push(state)
-    }
-    else if (fn === ops.restore || fn === ops.paintFormXObjectEnd || fn === ops.endAnnotation) {
+    } else if (fn === ops.restore || fn === ops.paintFormXObjectEnd || fn === ops.endAnnotation) {
       state = stateStack.pop() ?? state
-    }
-    else if (fn === ops.transform) {
+    } else if (fn === ops.transform) {
       state = { ...state, transform: multiplyMatrices(state.transform, args) }
-    }
-    else if (fn === ops.paintFormXObjectBegin) {
+    } else if (fn === ops.paintFormXObjectBegin) {
       stateStack.push(state)
       const [formMatrix] = args
       if (formMatrix) {
         state = { ...state, transform: multiplyMatrices(state.transform, formMatrix) }
       }
-    }
-    else if (fn === ops.beginAnnotation) {
+    } else if (fn === ops.beginAnnotation) {
       // Like PDF.js' canvas, draw an annotation appearance from the page's base
       // state, mapped onto the annotation rectangle by `transform` and `matrix`.
       stateStack.push(state)
@@ -79,24 +75,18 @@ export function* walkOperatorList(
         transform: multiplyMatrices(Array.from(annotationTransform) as Matrix, appearanceMatrix),
         textRenderingMode: 0,
       }
-    }
-    else if (fn === ops.setTextRenderingMode) {
+    } else if (fn === ops.setTextRenderingMode) {
       state = { ...state, textRenderingMode: args[0] }
-    }
-    else if (fn === ops.beginGroup) {
+    } else if (fn === ops.beginGroup) {
       softMaskGroupFlags.push(Boolean(args[0]?.smask))
-    }
-    else if (fn === ops.endGroup) {
+    } else if (fn === ops.endGroup) {
       softMaskGroupFlags.pop()
-    }
-    else if (fn === ops.beginMarkedContent) {
+    } else if (fn === ops.beginMarkedContent) {
       contentVisibilityFlags.push(true)
-    }
-    else if (fn === ops.beginMarkedContentProps) {
+    } else if (fn === ops.beginMarkedContentProps) {
       const [tag, properties] = args
       contentVisibilityFlags.push(tag !== 'OC' || optionalContentConfig.isVisible(properties))
-    }
-    else if (fn === ops.endMarkedContent) {
+    } else if (fn === ops.endMarkedContent) {
       contentVisibilityFlags.pop()
     }
 

@@ -1,4 +1,9 @@
-import type { DocumentInitParameters, PDFDocumentProxy, TextItem, TextStyle } from 'pdfjs-dist/types/src/display/api'
+import type {
+  DocumentInitParameters,
+  PDFDocumentProxy,
+  TextItem,
+  TextStyle,
+} from 'pdfjs-dist/types/src/display/api'
 import { withDocument } from './utils'
 
 export interface StructuredTextItem {
@@ -21,7 +26,7 @@ export interface StructuredTextItem {
 
 export async function extractTextItems(
   data: DocumentInitParameters['data'] | PDFDocumentProxy,
-): Promise<{ totalPages: number, items: StructuredTextItem[][] }> {
+): Promise<{ totalPages: number; items: StructuredTextItem[][] }> {
   return await withDocument(data, async (pdf) => {
     const items: StructuredTextItem[][] = []
 
@@ -43,7 +48,7 @@ async function getPageTextItems(
   const styles = content.styles as Record<string, TextStyle>
 
   return (content.items as TextItem[])
-    .filter(item => item.str != null)
+    .filter((item) => item.str != null)
     .map((item) => {
       const [_a, _b, c, d, e, f] = item.transform
       return {
@@ -105,12 +110,10 @@ async function getPageText(document: PDFDocumentProxy, pageNumber: number) {
   const page = await document.getPage(pageNumber)
   const content = await page.getTextContent()
 
-  return (
-    (content.items as TextItem[])
-      .filter(item => item.str != null)
-      .map(item => item.str + (item.hasEOL ? '\n' : ''))
-      .join('')
-  )
+  return (content.items as TextItem[])
+    .filter((item) => item.str != null)
+    .map((item) => item.str + (item.hasEOL ? '\n' : ''))
+    .join('')
 }
 
 /**

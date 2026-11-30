@@ -59,10 +59,14 @@ describe('meta', () => {
 
   it('keeps getRaw working and parses dates in iteration with parseDates', async () => {
     const { metadata } = await getMeta(await getPDF('document.pdf'))
-    const { metadata: metadataWithDates } = await getMeta(await getPDF('document.pdf'), { parseDates: true })
+    const { metadata: metadataWithDates } = await getMeta(await getPDF('document.pdf'), {
+      parseDates: true,
+    })
 
     expect(metadataWithDates!.getRaw()).toBe(metadata!.getRaw())
-    expect(Object.fromEntries(metadataWithDates!)['xmp:createdate']).toEqual(new Date('2024-01-15T09:30:00Z'))
+    expect(Object.fromEntries(metadataWithDates!)['xmp:createdate']).toEqual(
+      new Date('2024-01-15T09:30:00Z'),
+    )
   })
 
   it('leaves the cached metadata of a reused document unparsed', async () => {
@@ -70,7 +74,7 @@ describe('meta', () => {
     await getMeta(pdf, { parseDates: true })
     const { info, metadata } = await getMeta(pdf)
 
-    expect(info.CreationDate).toBe('D:20240115103000+01\'00\'')
+    expect(info.CreationDate).toBe("D:20240115103000+01'00'")
     expect(metadata!.get('xmp:createdate')).toBe('2024-01-15T10:30:00+01:00')
   })
 })

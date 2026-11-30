@@ -62,10 +62,12 @@ export async function getMeta<ParseDates extends boolean = false>(
         // PDF.js doesn't export `Metadata`, so the instance supplies its class.
         const Metadata = metadata.constructor as typeof PDFMetadata
         metadata = new Metadata({
-          parsedData: new Map(Array.from(metadata, ([name, value]: [string, any]) => [
-            name,
-            XMP_DATE_PROPERTIES.includes(name) && value ? parseISODateString(value) : value,
-          ])),
+          parsedData: new Map(
+            Array.from(metadata, ([name, value]: [string, any]) => [
+              name,
+              XMP_DATE_PROPERTIES.includes(name) && value ? parseISODateString(value) : value,
+            ]),
+          ),
           rawData: metadata.getRaw(),
         })
       }

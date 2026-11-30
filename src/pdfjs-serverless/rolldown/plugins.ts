@@ -29,7 +29,8 @@ const loadImageDecoder = `(globalThis[Symbol.for("unpdf.loadImageDecoder")] ?? (
 // the PDF.js source.
 const patches: Record<string, string> = {
   // Take the inlined worker from its global instead of importing it at runtime.
-  'await import(\n      /*webpackIgnore: true*/\n      /*@vite-ignore*/\n      this.workerSrc)': 'globalThis.pdfjsWorker',
+  'await import(\n      /*webpackIgnore: true*/\n      /*@vite-ignore*/\n      this.workerSrc)':
+    'globalThis.pdfjsWorker',
   // Force setting up fake PDF.js worker.
   '#isWorkerDisabled = false': '#isWorkerDisabled = true',
   'require("@napi-rs/canvas")': canvasMock,
@@ -49,7 +50,8 @@ const patches: Record<string, string> = {
   // Route the `Uint8Array` method calls to the ponyfills `routeToPonyfills` injects.
   'data.toBase64()': 'unpdfToBase64(data)',
   'bytes.toBase64()': 'unpdfToBase64(bytes)',
-  '[hashOriginal.toHex(), hashModified?.toHex() ?? null]': '[unpdfToHex(hashOriginal), hashModified ? unpdfToHex(hashModified) : null]',
+  '[hashOriginal.toHex(), hashModified?.toHex() ?? null]':
+    '[unpdfToHex(hashOriginal), hashModified ? unpdfToHex(hashModified) : null]',
 }
 
 const ponyfillsPath = fileURLToPath(new URL('../ponyfills.mjs', import.meta.url))
@@ -57,17 +59,19 @@ const ponyfillsPath = fileURLToPath(new URL('../ponyfills.mjs', import.meta.url)
 const ponyfillInjections: Record<string, [string, string]> = {
   'Math.sumPrecise': [ponyfillsPath, 'sumPrecise'],
   'Uint8Array.fromBase64': [ponyfillsPath, 'fromBase64'],
-  'unpdfToBase64': [ponyfillsPath, 'toBase64'],
-  'unpdfToHex': [ponyfillsPath, 'toHex'],
+  unpdfToBase64: [ponyfillsPath, 'toBase64'],
+  unpdfToHex: [ponyfillsPath, 'toHex'],
 }
 
 const ponyfilledStatics = Object.keys(ponyfillInjections)
-  .filter(key => key.includes('.'))
-  .map(key => key.replaceAll('.', '\\.'))
+  .filter((key) => key.includes('.'))
+  .map((key) => key.replaceAll('.', '\\.'))
 const ponyfilledMethods = Object.entries(ponyfillInjections)
   .filter(([key]) => !key.includes('.'))
   .map(([, [, exportName]]) => exportName)
-const UNROUTED_BUILTIN_PATTERN = new RegExp(`\\.(${ponyfilledMethods.join('|')})\\b|\\b(${ponyfilledStatics.join('|')})\\b`)
+const UNROUTED_BUILTIN_PATTERN = new RegExp(
+  `\\.(${ponyfilledMethods.join('|')})\\b|\\b(${ponyfilledStatics.join('|')})\\b`,
+)
 
 /**
  * Applies the PDF.js source patches as raw literal substitutions and asserts
@@ -76,9 +80,7 @@ const UNROUTED_BUILTIN_PATTERN = new RegExp(`\\.(${ponyfilledMethods.join('|')})
  * shipping an unpatched bundle.
  */
 export function patchPDFJSSource(): Plugin {
-  const hitCounts = new Map<string, number>(
-    Object.keys(patches).map(anchor => [anchor, 0]),
-  )
+  const hitCounts = new Map<string, number>(Object.keys(patches).map((anchor) => [anchor, 0]))
 
   return {
     name: 'pdfjs-serverless:patch-source',
@@ -88,8 +90,7 @@ export function patchPDFJSSource(): Plugin {
 
       for (const [anchor, replacement] of Object.entries(patches)) {
         const occurrences = code.split(anchor).length - 1
-        if (occurrences === 0)
-          continue
+        if (occurrences === 0) continue
 
         hitCounts.set(anchor, hitCounts.get(anchor)! + occurrences)
         patched = patched.replaceAll(anchor, replacement)
@@ -105,9 +106,10 @@ export function patchPDFJSSource(): Plugin {
 
       if (missedAnchors.length > 0) {
         throw new Error(
-          `[pdfjs-serverless] The following source anchors never matched, `
-          + `so the PDF.js source has likely drifted:\n${
-            missedAnchors.map(anchor => `  - ${JSON.stringify(anchor)}`).join('\n')}`,
+          `[pdfjs-serverless] The following source anchors never matched, ` +
+            `so the PDF.js source has likely drifted:\n${missedAnchors
+              .map((anchor) => `  - ${JSON.stringify(anchor)}`)
+              .join('\n')}`,
         )
       }
     },
@@ -134,15 +136,14 @@ export function routeToPonyfills(): Plugin {
     },
     generateBundle(_options, bundle) {
       for (const output of Object.values(bundle)) {
-        if (output.type !== 'chunk')
-          continue
+        if (output.type !== 'chunk') continue
 
         const match = UNROUTED_BUILTIN_PATTERN.exec(output.code)
         if (match) {
           const excerpt = output.code.slice(Math.max(0, match.index - 80), match.index + 80)
           throw new Error(
-            `[pdfjs-serverless] ${output.fileName} still references \`${match[1] ?? match[2]}\`, so PDF.js has `
-            + `likely added a call site no patch or injection routes to \`ponyfills.mjs\`:\n  ${excerpt}`,
+            `[pdfjs-serverless] ${output.fileName} still references \`${match[1] ?? match[2]}\`, so PDF.js has ` +
+              `likely added a call site no patch or injection routes to \`ponyfills.mjs\`:\n  ${excerpt}`,
           )
         }
       }
@@ -167,29 +168,32 @@ export function assertRuntimePatchesFirst(): Plugin {
       // Rolldown lists a chunk's modules in evaluation order, and the chunks
       // a chunk imports statically evaluate before it. The lazy decoder chunks
       // hold `pdfjs-dist` modules too, but never evaluate eagerly.
-      const entryChunk = Object.values(bundle).find((output): output is OutputChunk => output.type === 'chunk' && output.isEntry && output.name === 'pdfjs')
+      const entryChunk = Object.values(bundle).find(
+        (output): output is OutputChunk =>
+          output.type === 'chunk' && output.isEntry && output.name === 'pdfjs',
+      )
       if (!entryChunk)
         throw new Error(`[pdfjs-serverless] The bundle has no \`pdfjs\` entry chunk to check.`)
 
       const moduleIds = collectStaticChunks(entryChunk, bundle)
-        .flatMap(chunk => chunk.moduleIds)
-        .map(id => id.replaceAll('\\', '/'))
-      const firstPDFJSIndex = moduleIds.findIndex(id => id.includes('/pdfjs-dist/'))
+        .flatMap((chunk) => chunk.moduleIds)
+        .map((id) => id.replaceAll('\\', '/'))
+      const firstPDFJSIndex = moduleIds.findIndex((id) => id.includes('/pdfjs-dist/'))
 
       for (const filename of runtimePatches) {
-        const index = moduleIds.findIndex(id => id.endsWith(`/pdfjs-serverless/${filename}`))
+        const index = moduleIds.findIndex((id) => id.endsWith(`/pdfjs-serverless/${filename}`))
 
         if (index === -1) {
           throw new Error(
-            `[pdfjs-serverless] ${filename} was tree-shaken out of the bundle, `
-            + `so PDF.js runs against an unpatched runtime.`,
+            `[pdfjs-serverless] ${filename} was tree-shaken out of the bundle, ` +
+              `so PDF.js runs against an unpatched runtime.`,
           )
         }
 
         if (firstPDFJSIndex !== -1 && index > firstPDFJSIndex) {
           throw new Error(
-            `[pdfjs-serverless] ${filename} is evaluated after PDF.js, `
-            + `so its globals land too late.`,
+            `[pdfjs-serverless] ${filename} is evaluated after PDF.js, ` +
+              `so its globals land too late.`,
           )
         }
       }
@@ -225,8 +229,7 @@ function collectStaticChunks(entryChunk: OutputChunk, bundle: OutputBundle): Out
     visitedChunks.add(chunk)
     for (const fileName of chunk.imports) {
       const importedChunk = bundle[fileName]
-      if (importedChunk?.type === 'chunk' && !visitedChunks.has(importedChunk))
-        visit(importedChunk)
+      if (importedChunk?.type === 'chunk' && !visitedChunks.has(importedChunk)) visit(importedChunk)
     }
     orderedChunks.push(chunk)
   }

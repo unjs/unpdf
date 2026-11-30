@@ -1,6 +1,5 @@
 export function polyfillDOMMatrix(): void {
-  if (typeof globalThis.DOMMatrix !== 'undefined')
-    return
+  if (typeof globalThis.DOMMatrix !== 'undefined') return
 
   // @ts-expect-error: Minimal polyfill, not spec-complete.
   globalThis.DOMMatrix = class DOMMatrix {
@@ -19,8 +18,7 @@ export function polyfillDOMMatrix(): void {
         this.d = init[3]!
         this.e = init[4]!
         this.f = init[5]!
-      }
-      else {
+      } else {
         this.a = 1
         this.b = 0
         this.c = 0

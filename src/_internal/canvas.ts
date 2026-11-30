@@ -14,13 +14,16 @@ export interface PDFCanvasFactory {
 
 let resolvedCanvasModule: typeof import('@napi-rs/canvas') | undefined
 
-export async function resolveCanvasModule(canvasImport: () => Promise<typeof import('@napi-rs/canvas')>): Promise<void> {
-  resolvedCanvasModule ??= (await interopDefault(canvasImport()))
+export async function resolveCanvasModule(
+  canvasImport: () => Promise<typeof import('@napi-rs/canvas')>,
+): Promise<void> {
+  resolvedCanvasModule ??= await interopDefault(canvasImport())
 
   // Share the resolved module with the serverless PDF.js build: its baked-in
   // `NodeCanvasFactory` (the default document-level factory of `getDocument`)
   // resolves `@napi-rs/canvas` through this global symbol.
-  ;(globalThis as Record<PropertyKey, unknown>)[Symbol.for('unpdf.canvasModule')] = resolvedCanvasModule
+  ;(globalThis as Record<PropertyKey, unknown>)[Symbol.for('unpdf.canvasModule')] =
+    resolvedCanvasModule
 }
 
 /**
@@ -34,8 +37,7 @@ export async function resolveCanvasModule(canvasImport: () => Promise<typeof imp
  * take precedence for rendering.
  */
 export function injectCanvasConstructors(): void {
-  if (!resolvedCanvasModule)
-    return
+  if (!resolvedCanvasModule) return
 
   globalThis.DOMMatrix = resolvedCanvasModule.DOMMatrix as unknown as typeof DOMMatrix
 

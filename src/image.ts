@@ -1,4 +1,8 @@
-import type { DocumentInitParameters, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist/types/src/display/api'
+import type {
+  DocumentInitParameters,
+  PDFDocumentProxy,
+  PDFPageProxy,
+} from 'pdfjs-dist/types/src/display/api'
 import type * as PDFJS from 'pdfjs-dist/types/src/pdf'
 import type { PDFCanvasFactory } from './_internal/canvas'
 import type { Bounds } from './_internal/operator-list'
@@ -55,68 +59,74 @@ export async function extractImages(
 ): Promise<ExtractedImage[]> {
   registerImageDecoders()
 
-  return await withDocument(data, async (pdf) => {
-    if (pageNumber < 1 || pageNumber > pdf.numPages) {
-      throw new Error(`Invalid page number. Must be between 1 and ${pdf.numPages}.`)
-    }
-
-    const page = await pdf.getPage(pageNumber)
-    const [operatorList, optionalContentConfig] = await Promise.all([
-      page.getOperatorList(),
-      pdf.getOptionalContentConfig(),
-    ])
-    const { ImageKind, OPS } = await getResolvedPDFJS()
-
-    const images: ExtractedImage[] = []
-
-    for (const { fn, args, transform, isVisible } of walkOperatorList(operatorList, OPS, optionalContentConfig)) {
-      if (!isVisible) {
-        continue
+  return await withDocument(
+    data,
+    async (pdf) => {
+      if (pageNumber < 1 || pageNumber > pdf.numPages) {
+        throw new Error(`Invalid page number. Must be between 1 and ${pdf.numPages}.`)
       }
 
-      let key: string | null = null
-      let image: PDFJSImageData | null
+      const page = await pdf.getPage(pageNumber)
+      const [operatorList, optionalContentConfig] = await Promise.all([
+        page.getOperatorList(),
+        pdf.getOptionalContentConfig(),
+      ])
+      const { ImageKind, OPS } = await getResolvedPDFJS()
 
-      if (fn === OPS.paintImageXObject) {
-        key = args[0] as string
-        image = await getPageObject(page, key)
-      }
-      else if (fn === OPS.paintInlineImageXObject) {
-        image = args[0]
-      }
-      else if (fn === OPS.paintImageMaskXObject) {
-        key = args[0].data as string
-        image = await getPageObject(page, key)
-      }
-      else {
-        continue
+      const images: ExtractedImage[] = []
+
+      for (const { fn, args, transform, isVisible } of walkOperatorList(
+        operatorList,
+        OPS,
+        optionalContentConfig,
+      )) {
+        if (!isVisible) {
+          continue
+        }
+
+        let key: string | null = null
+        let image: PDFJSImageData | null
+
+        if (fn === OPS.paintImageXObject) {
+          key = args[0] as string
+          image = await getPageObject(page, key)
+        } else if (fn === OPS.paintInlineImageXObject) {
+          image = args[0]
+        } else if (fn === OPS.paintImageMaskXObject) {
+          key = args[0].data as string
+          image = await getPageObject(page, key)
+        } else {
+          continue
+        }
+
+        // PDF.js resolves images it failed to decode with `null`.
+        if (!image) {
+          continue
+        }
+
+        const pixels = toRGBA(image, fn === OPS.paintImageMaskXObject, ImageKind)
+        if (!pixels) {
+          continue
+        }
+
+        images.push({
+          data:
+            options.format === 'png' ? await encodePNG(pixels, image.width, image.height) : pixels,
+          width: image.width,
+          height: image.height,
+          key,
+          bounds: getUnitSquareBounds(transform),
+        })
       }
 
-      // PDF.js resolves images it failed to decode with `null`.
-      if (!image) {
-        continue
-      }
-
-      const pixels = toRGBA(image, fn === OPS.paintImageMaskXObject, ImageKind)
-      if (!pixels) {
-        continue
-      }
-
-      images.push({
-        data: options.format === 'png' ? await encodePNG(pixels, image.width, image.height) : pixels,
-        width: image.width,
-        height: image.height,
-        key,
-        bounds: getUnitSquareBounds(transform),
-      })
-    }
-
-    return images
-  }, {
-    // Keep PDF.js from decoding images into bitmaps, which hold no readable pixels.
-    isOffscreenCanvasSupported: false,
-    isImageDecoderSupported: false,
-  })
+      return images
+    },
+    {
+      // Keep PDF.js from decoding images into bitmaps, which hold no readable pixels.
+      isOffscreenCanvasSupported: false,
+      isImageDecoderSupported: false,
+    },
+  )
 }
 
 export interface RenderPageAsImageOptions {
@@ -166,8 +176,7 @@ export async function renderPageAsImage(
     let scale = options.scale ?? 1
     if (options.width !== undefined) {
       scale = options.width / defaultViewport.width
-    }
-    else if (options.height !== undefined) {
+    } else if (options.height !== undefined) {
       scale = options.height / defaultViewport.height
     }
 
@@ -192,9 +201,10 @@ export async function renderPageAsImage(
 
       if ('encode' in canvas) {
         // `@napi-rs/canvas` takes the quality from 0 to 100.
-        const buffer = format === 'png'
-          ? await canvas.encode(format)
-          : await canvas.encode(format, quality === undefined ? undefined : quality * 100)
+        const buffer =
+          format === 'png'
+            ? await canvas.encode(format)
+            : await canvas.encode(format, quality === undefined ? undefined : quality * 100)
         return new Uint8Array(buffer)
       }
 
@@ -208,8 +218,7 @@ export async function renderPageAsImage(
       assertEncodedType(blob.type, mimeType)
 
       return new Uint8Array(await blob.arrayBuffer())
-    }
-    finally {
+    } finally {
       canvasFactory.destroy(canvasAndContext)
     }
   })
@@ -218,7 +227,7 @@ export async function renderPageAsImage(
 function getPageObject(page: PDFPageProxy, objectId: string): Promise<PDFJSImageData | null> {
   // PDF.js prefixes the IDs of objects shared across pages with `g_`.
   const objects = objectId.startsWith('g_') ? page.commonObjs : page.objs
-  return new Promise(resolve => objects.get(objectId, resolve))
+  return new Promise((resolve) => objects.get(objectId, resolve))
 }
 
 /**
@@ -269,8 +278,7 @@ function toRGBA(
 
       if (isMask) {
         rgba[target + 3] = bit === 0 ? 255 : 0
-      }
-      else {
+      } else {
         rgba.fill(bit === 0 ? 0 : 255, target, target + 3)
         rgba[target + 3] = 255
       }

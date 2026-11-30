@@ -27,8 +27,8 @@ beforeEach(() => {
 
 afterEach(() => {
   const missingAPIWarnings = consoleWarnSpy.mock.calls
-    .map(call => call.join(' '))
-    .filter(message => MISSING_API_PATTERN.test(message))
+    .map((call) => call.join(' '))
+    .filter((message) => MISSING_API_PATTERN.test(message))
 
   consoleWarnSpy.mockRestore()
   expect(missingAPIWarnings).toEqual([])

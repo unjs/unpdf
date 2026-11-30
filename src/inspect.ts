@@ -33,7 +33,7 @@ export interface PageInspection {
  */
 export async function inspectPages(
   data: DocumentInitParameters['data'] | PDFDocumentProxy,
-): Promise<{ totalPages: number, pages: PageInspection[] }> {
+): Promise<{ totalPages: number; pages: PageInspection[] }> {
   registerImageDecoders()
 
   return await withDocument(data, async (pdf) => {
@@ -74,7 +74,11 @@ async function inspectPage(
   let invisibleTextLength = 0
   const imageBounds: Bounds[] = []
 
-  for (const { fn, args, transform, textRenderingMode, isVisible } of walkOperatorList(operatorList, ops, optionalContentConfig)) {
+  for (const { fn, args, transform, textRenderingMode, isVisible } of walkOperatorList(
+    operatorList,
+    ops,
+    optionalContentConfig,
+  )) {
     // PDF.js turns every text-showing operator into `showText`, with glyph
     // objects and spacing numbers as its first argument.
     if (fn === ops.showText && (!isVisible || textRenderingMode === 3 || textRenderingMode === 7)) {
@@ -83,12 +87,12 @@ async function inspectPage(
           invisibleTextLength += countCharacters(glyph.unicode)
         }
       }
-    }
-    else if (isVisible && (
-      fn === ops.paintImageXObject
-      || fn === ops.paintInlineImageXObject
-      || fn === ops.paintImageMaskXObject
-    )) {
+    } else if (
+      isVisible &&
+      (fn === ops.paintImageXObject ||
+        fn === ops.paintInlineImageXObject ||
+        fn === ops.paintImageMaskXObject)
+    ) {
       imageBounds.push(getUnitSquareBounds(transform))
     }
   }
@@ -122,14 +126,14 @@ function getCoverage(boxes: Bounds[], view: number[]): number {
   }
 
   const clippedBoxes = boxes
-    .map(box => ({
+    .map((box) => ({
       x0: Math.max(box.x, viewX0),
       x1: Math.min(box.x + box.width, viewX1),
       y0: Math.max(box.y, viewY0),
       y1: Math.min(box.y + box.height, viewY1),
     }))
-    .filter(box => box.x0 < box.x1 && box.y0 < box.y1)
-  const edges = [...new Set(clippedBoxes.flatMap(box => [box.x0, box.x1]))].sort((a, b) => a - b)
+    .filter((box) => box.x0 < box.x1 && box.y0 < box.y1)
+  const edges = [...new Set(clippedBoxes.flatMap((box) => [box.x0, box.x1]))].sort((a, b) => a - b)
 
   let area = 0
 
@@ -137,7 +141,7 @@ function getCoverage(boxes: Bounds[], view: number[]): number {
     const left = edges[i]!
     const right = edges[i + 1]!
     const spans = clippedBoxes
-      .filter(box => box.x0 <= left && box.x1 >= right)
+      .filter((box) => box.x0 <= left && box.x1 >= right)
       .sort((a, b) => a.y0 - b.y0)
 
     let coveredHeight = 0

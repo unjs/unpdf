@@ -37,8 +37,7 @@ describe('inspectPages', () => {
       cleanupSpy.mockClear()
       await inspectPages(pdf)
       expect(cleanupSpy).not.toHaveBeenCalled()
-    }
-    finally {
+    } finally {
       cleanupSpy.mockRestore()
       await pdf.loadingTask.destroy()
     }

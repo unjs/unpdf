@@ -25,14 +25,20 @@ describe('extractImages', () => {
   it('extracts image XObjects, inline images, image masks and 1-bit images as RGBA', async () => {
     const images = await extractImages(await getPDF('images.pdf'), 1)
 
-    expect(images.map(({ key, width, height, data }) => ({ key, width, height, data: Array.from(data) })))
-      .toEqual(FIXTURE_IMAGES)
+    expect(
+      images.map(({ key, width, height, data }) => ({
+        key,
+        width,
+        height,
+        data: Array.from(data),
+      })),
+    ).toEqual(FIXTURE_IMAGES)
   })
 
   it('returns the bounds of each image in PDF user space', async () => {
     const images = await extractImages(await getPDF('images.pdf'), 1)
 
-    expect(images.map(image => image.bounds)).toEqual([
+    expect(images.map((image) => image.bounds)).toEqual([
       { x: 10, y: 20, width: 100, height: 50 },
       { x: 110, y: 100, width: 40, height: 40 },
       { x: 200, y: 150, width: 30, height: 20 },
@@ -50,7 +56,7 @@ describe('extractImages', () => {
     const pdf = await getDocumentProxy(await getPDF('unpainted-images.pdf'))
     const pageImages = await Promise.all([extractImages(pdf, 1), extractImages(pdf, 2)])
 
-    expect(pageImages.map(images => images.map(image => image.bounds))).toEqual([
+    expect(pageImages.map((images) => images.map((image) => image.bounds))).toEqual([
       [{ x: 0, y: 0, width: 50, height: 50 }],
       [{ x: 0, y: 0, width: 50, height: 50 }],
     ])
@@ -88,8 +94,14 @@ describe('extractImages', () => {
 
     expect(consoleWarnSpy).not.toHaveBeenCalled()
 
-    expect(images.map(({ width, height, data }) => ({ width, height, data: Array.from(data) }))).toEqual([
-      { width: 16, height: 4, data: pixels('KKKKKKKKWWWWWWWW'.repeat(2) + 'WWWWWWWWKKKKKKKK'.repeat(2)) },
+    expect(
+      images.map(({ width, height, data }) => ({ width, height, data: Array.from(data) })),
+    ).toEqual([
+      {
+        width: 16,
+        height: 4,
+        data: pixels('KKKKKKKKWWWWWWWW'.repeat(2) + 'WWWWWWWWKKKKKKKK'.repeat(2)),
+      },
       { width: 2, height: 1, data: pixels('RB') },
     ])
   })
@@ -98,19 +110,21 @@ describe('extractImages', () => {
     const { createCanvas, loadImage } = await import('@napi-rs/canvas')
     const images = await extractImages(await getPDF('images.pdf'), 1, { format: 'png' })
 
-    const decodedImages = await Promise.all(images.map(async ({ data }) => {
-      const image = await loadImage(data)
-      const context = createCanvas(image.width, image.height).getContext('2d')
-      context.drawImage(image, 0, 0)
-      return Array.from(context.getImageData(0, 0, image.width, image.height).data)
-    }))
+    const decodedImages = await Promise.all(
+      images.map(async ({ data }) => {
+        const image = await loadImage(data)
+        const context = createCanvas(image.width, image.height).getContext('2d')
+        context.drawImage(image, 0, 0)
+        return Array.from(context.getImageData(0, 0, image.width, image.height).data)
+      }),
+    )
 
     expect(decodedImages).toEqual(FIXTURE_IMAGES.map(({ data }) => data))
   })
 })
 
 function pixels(colorCodes: string): number[] {
-  return [...colorCodes].flatMap(code => COLORS[code]!)
+  return [...colorCodes].flatMap((code) => COLORS[code]!)
 }
 
 function readPNGHeader(png: Uint8Array) {

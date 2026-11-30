@@ -8,7 +8,11 @@ let crcTable: Uint32Array | undefined
  * Encodes RGBA pixels as an unfiltered 8-bit RGBA PNG, compressed through
  * `CompressionStream`, which Node.js, Cloudflare Workers, and browsers all provide.
  */
-export async function encodePNG(rgba: Uint8Array, width: number, height: number): Promise<Uint8Array> {
+export async function encodePNG(
+  rgba: Uint8Array,
+  width: number,
+  height: number,
+): Promise<Uint8Array> {
   const rowLength = width * 4
   // Each row leads with its filter type, 0 for none.
   const scanlines = new Uint8Array((rowLength + 1) * height)
@@ -29,7 +33,9 @@ export async function encodePNG(rgba: Uint8Array, width: number, height: number)
     createChunk('IEND', new Uint8Array(0)),
   ]
 
-  const png = new Uint8Array(PNG_SIGNATURE.length + chunks.reduce((sum, chunk) => sum + chunk.length, 0))
+  const png = new Uint8Array(
+    PNG_SIGNATURE.length + chunks.reduce((sum, chunk) => sum + chunk.length, 0),
+  )
   png.set(PNG_SIGNATURE)
   let offset = PNG_SIGNATURE.length
   for (const chunk of chunks) {
@@ -70,12 +76,12 @@ function createChunk(type: string, data: Uint8Array): Uint8Array {
 function crc32(bytes: Uint8Array): number {
   crcTable ??= createCRCTable()
 
-  let crc = 0xFFFFFFFF
+  let crc = 0xffffffff
   for (const byte of bytes) {
-    crc = crcTable[(crc ^ byte) & 0xFF]! ^ (crc >>> 8)
+    crc = crcTable[(crc ^ byte) & 0xff]! ^ (crc >>> 8)
   }
 
-  return (crc ^ 0xFFFFFFFF) >>> 0
+  return (crc ^ 0xffffffff) >>> 0
 }
 
 function createCRCTable(): Uint32Array {
@@ -83,7 +89,7 @@ function createCRCTable(): Uint32Array {
   for (let n = 0; n < 256; n++) {
     let crc = n
     for (let k = 0; k < 8; k++) {
-      crc = crc & 1 ? 0xEDB88320 ^ (crc >>> 1) : crc >>> 1
+      crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1
     }
     table[n] = crc
   }

@@ -9,7 +9,9 @@
  * Node.js.
  */
 export function registerImageDecoders(): void {
-  ;(globalThis as Record<PropertyKey, unknown>)[Symbol.for('unpdf.loadImageDecoder')] ??= async (fileName: string) => {
+  ;(globalThis as Record<PropertyKey, unknown>)[Symbol.for('unpdf.loadImageDecoder')] ??= async (
+    fileName: string,
+  ) => {
     const { loadDecoder } = await import('#pdfjs-decoders')
     return await loadDecoder(fileName)
   }

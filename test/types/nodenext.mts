@@ -10,7 +10,10 @@ export async function consumeBuiltDeclarations(data: Uint8Array): Promise<string
   return text
 }
 
-export async function consumeExportedTypes(data: Uint8Array, options: RenderPageAsImageOptions): Promise<[Uint8Array | string, Metadata | null]> {
+export async function consumeExportedTypes(
+  data: Uint8Array,
+  options: RenderPageAsImageOptions,
+): Promise<[Uint8Array | string, Metadata | null]> {
   const image = await renderPageAsImage(data, 1, options)
   const { metadata } = await getMeta(data)
 

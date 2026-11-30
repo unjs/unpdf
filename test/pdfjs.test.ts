@@ -23,7 +23,8 @@ describe('pdfjs resolution', () => {
   })
 
   it('retries loading after a failed load', async () => {
-    const loader = vi.fn()
+    const loader = vi
+      .fn()
       .mockRejectedValueOnce(new Error('Network error'))
       // @ts-expect-error: Dynamic import from package build.
       .mockImplementation(() => import('../dist/pdfjs'))
@@ -41,20 +42,24 @@ describe('pdfjs resolution', () => {
       await getResolvedPDFJS()
 
       expect(typeof globalThis.DOMMatrix).toBe('function')
-    }
-    finally {
+    } finally {
       vi.unstubAllGlobals()
       // @ts-expect-error: Dynamic import from package build.
       definePDFJSModule(() => import('../dist/pdfjs'))
     }
   })
 
-  it.runIf(isWorkerd)('leaves jbig2.wasm and openjpeg.wasm out of #pdfjs-decoders under the workerd condition', async () => {
-    const { loadDecoder } = await import('#pdfjs-decoders')
+  it.runIf(isWorkerd)(
+    'leaves jbig2.wasm and openjpeg.wasm out of #pdfjs-decoders under the workerd condition',
+    async () => {
+      const { loadDecoder } = await import('#pdfjs-decoders')
 
-    await expect(loadDecoder('jbig2.wasm')).rejects.toThrow('No bundled decoder for jbig2.wasm')
-    await expect(loadDecoder('openjpeg.wasm')).rejects.toThrow('No bundled decoder for openjpeg.wasm')
-  })
+      await expect(loadDecoder('jbig2.wasm')).rejects.toThrow('No bundled decoder for jbig2.wasm')
+      await expect(loadDecoder('openjpeg.wasm')).rejects.toThrow(
+        'No bundled decoder for openjpeg.wasm',
+      )
+    },
+  )
 })
 
 describe('ponyfills', () => {
@@ -76,8 +81,7 @@ describe('ponyfills', () => {
   // Each fresh module instance below evaluates without the built-ins, so the
   // fallbacks run instead of the natives.
   beforeAll(async () => {
-    for (const [target, key] of builtins)
-      Reflect.deleteProperty(target, key)
+    for (const [target, key] of builtins) Reflect.deleteProperty(target, key)
     // The fresh bundle instance would replace the worker the shared one runs on.
     vi.stubGlobal('pdfjsWorker', undefined)
     // @ts-expect-error: TypeScript cannot resolve the `?fallbacks` query.
@@ -87,8 +91,7 @@ describe('ponyfills', () => {
   afterAll(() => {
     vi.unstubAllGlobals()
     builtins.forEach(([target, key], index) => {
-      if (descriptors[index])
-        Object.defineProperty(target, key, descriptors[index])
+      if (descriptors[index]) Object.defineProperty(target, key, descriptors[index])
     })
   })
 
@@ -112,16 +115,17 @@ describe('ponyfills', () => {
     // @ts-expect-error: Dynamic import from package build.
     await import('../dist/pdfjs.mjs?ponyfills')
 
-    expect(builtins.map(([target, key]) => Object.hasOwn(target, key))).toEqual([false, false, false, false])
+    expect(builtins.map(([target, key]) => Object.hasOwn(target, key))).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ])
   })
 
   // PDF.js fingerprints every document through `toHex`.
   it.each([
-    [
-      'sample.pdf',
-      ['f7d77b3d22b9f92829d49ff5d78b8f28', null],
-      undefined,
-    ],
+    ['sample.pdf', ['f7d77b3d22b9f92829d49ff5d78b8f28', null], undefined],
     [
       'sample.pdf with a changed second ID',
       ['f7d77b3d22b9f92829d49ff5d78b8f28', '00112233445566778899aabbccddeeff'],

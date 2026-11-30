@@ -49,8 +49,7 @@ export async function getDocumentProxy(
         cMapPacked: true,
         wasmUrl: `${join(pdfjsDir, 'wasm')}/`,
       }
-    }
-    catch {
+    } catch {
       // `pdfjs-dist` is not installed, so PDF.js gets no local font or CMap data.
     }
   }
@@ -84,10 +83,8 @@ export async function withDocument<T>(
 
   try {
     return await operation(pdf)
-  }
-  finally {
-    if (pdf !== data)
-      await pdf.loadingTask.destroy()
+  } finally {
+    if (pdf !== data) await pdf.loadingTask.destroy()
   }
 }
 
@@ -136,8 +133,7 @@ async function loadPDFJS(loader?: () => Promise<any>): Promise<typeof PDFJS> {
     // stub for Type 3 glyphs.
     polyfillDOMMatrix()
     return pdfjs
-  }
-  catch (error) {
+  } catch (error) {
     throw new Error(`PDF.js could not be resolved: ${error}`, { cause: error })
   }
 }
@@ -147,10 +143,9 @@ function canCompileWasm(): boolean {
     try {
       // The smallest valid module: the magic number and version 1.
       // eslint-disable-next-line no-new -- Compiling is the probe.
-      new WebAssembly.Module(new Uint8Array([0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00]))
+      new WebAssembly.Module(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]))
       isWasmCompilable = true
-    }
-    catch {
+    } catch {
       isWasmCompilable = false
     }
   }
@@ -161,8 +156,10 @@ function canCompileWasm(): boolean {
 type NodeProcess = NodeJS.Process & { type?: string }
 
 function isNodeProcess(nodeProcess: NodeProcess | undefined): boolean {
-  return typeof nodeProcess === 'object'
-    && `${nodeProcess}` === '[object process]'
-    && !nodeProcess.versions.nw
-    && !(nodeProcess.versions.electron && nodeProcess.type && nodeProcess.type !== 'browser')
+  return (
+    typeof nodeProcess === 'object' &&
+    `${nodeProcess}` === '[object process]' &&
+    !nodeProcess.versions.nw &&
+    !(nodeProcess.versions.electron && nodeProcess.type && nodeProcess.type !== 'browser')
+  )
 }

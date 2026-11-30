@@ -1,10 +1,15 @@
 import type { RolldownOptions } from 'rolldown'
 import { defineConfig } from 'rolldown'
-import { assertRuntimePatchesFirst, patchPDFJSSource, pdfjsTypes, routeToPonyfills } from './src/pdfjs-serverless/rolldown/plugins'
+import {
+  assertRuntimePatchesFirst,
+  patchPDFJSSource,
+  pdfjsTypes,
+  routeToPonyfills,
+} from './src/pdfjs-serverless/rolldown/plugins'
 
 const config: RolldownOptions = defineConfig({
   input: {
-    'pdfjs': 'src/pdfjs-serverless/index.mjs',
+    pdfjs: 'src/pdfjs-serverless/index.mjs',
     'pdfjs-decoders': 'src/pdfjs-serverless/decoders/default.mjs',
     'pdfjs-decoders-workerd': 'src/pdfjs-serverless/decoders/workerd.mjs',
   },
@@ -13,9 +18,7 @@ const config: RolldownOptions = defineConfig({
   // globals. Only an explicit rule outranks the manifest – a blanket
   // `moduleSideEffects: true` does not.
   treeshake: {
-    moduleSideEffects: [
-      { test: /[\\/]src[\\/]pdfjs-serverless[\\/]/, sideEffects: true },
-    ],
+    moduleSideEffects: [{ test: /[\\/]src[\\/]pdfjs-serverless[\\/]/, sideEffects: true }],
   },
   moduleTypes: {
     '.wasm': 'binary',
@@ -41,12 +44,7 @@ const config: RolldownOptions = defineConfig({
       },
     },
   },
-  plugins: [
-    patchPDFJSSource(),
-    routeToPonyfills(),
-    assertRuntimePatchesFirst(),
-    pdfjsTypes(),
-  ],
+  plugins: [patchPDFJSSource(), routeToPonyfills(), assertRuntimePatchesFirst(), pdfjsTypes()],
 })
 
 export default config

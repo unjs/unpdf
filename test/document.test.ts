@@ -35,7 +35,7 @@ describe('document lifecycle', () => {
     const [jpegImage] = await extractImages(await getPDF('pdflatex-image.pdf'), 1)
 
     const { data, width, height } = jpegImage!
-    const centerOffset = (height / 2 * width + width / 2) * 4
+    const centerOffset = ((height / 2) * width + width / 2) * 4
 
     expect({ width, height }).toEqual({ width: 300, height: 200 })
     expect(Array.from(data.subarray(0, 4))).toEqual([1, 0, 0, 255])

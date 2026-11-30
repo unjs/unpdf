@@ -12,19 +12,19 @@ import tilingPatternPDF from './fixtures/tiling-pattern.pdf?bytes'
 import transparencyPDF from './fixtures/transparency.pdf?bytes'
 import unpaintedImagesPDF from './fixtures/unpainted-images.pdf?bytes'
 
-type FixtureName
-  = | 'annotation-image.pdf'
-    | 'cjk-predefined-cmap.pdf'
-    | 'document.pdf'
-    | 'image-decoders.pdf'
-    | 'images.pdf'
-    | 'pdflatex-image.pdf'
-    | 'sample.pdf'
-    | 'scanned-pages.pdf'
-    | 'standard-font.pdf'
-    | 'tiling-pattern.pdf'
-    | 'transparency.pdf'
-    | 'unpainted-images.pdf'
+type FixtureName =
+  | 'annotation-image.pdf'
+  | 'cjk-predefined-cmap.pdf'
+  | 'document.pdf'
+  | 'image-decoders.pdf'
+  | 'images.pdf'
+  | 'pdflatex-image.pdf'
+  | 'sample.pdf'
+  | 'scanned-pages.pdf'
+  | 'standard-font.pdf'
+  | 'tiling-pattern.pdf'
+  | 'transparency.pdf'
+  | 'unpainted-images.pdf'
 
 const fixtures: Record<FixtureName, Uint8Array> = {
   'annotation-image.pdf': annotationImagePDF,

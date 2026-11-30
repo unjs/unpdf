@@ -27,8 +27,7 @@ for (const filename of vendoredDeclarations) {
  */
 async function relativeTypePaths(filename) {
   let content = await fsp.readFile(path.resolve(rootDir, filename), 'utf8')
-  if (!content.includes('pdfjs-dist/types'))
-    return
+  if (!content.includes('pdfjs-dist/types')) return
 
   const relativePath = path.relative(
     path.resolve(filename, '..'),
@@ -55,10 +54,16 @@ async function explicitImportExtensions(filename) {
   const content = await fsp.readFile(path.resolve(rootDir, filename), 'utf8')
 
   const patchedContent = content
-    .replace(/(from\s+)(["'])(\.[^"']+)\2/g, (_, importFrom, quote, specifier) =>
-      `${importFrom}${quote}${appendJsExtension(specifier)}${quote}`)
-    .replace(/(import\()(["'])(\.[^"']+)\2/g, (_, importCall, quote, specifier) =>
-      `${importCall}${quote}${appendJsExtension(specifier)}${quote}`)
+    .replace(
+      /(from\s+)(["'])(\.[^"']+)\2/g,
+      (_, importFrom, quote, specifier) =>
+        `${importFrom}${quote}${appendJsExtension(specifier)}${quote}`,
+    )
+    .replace(
+      /(import\()(["'])(\.[^"']+)\2/g,
+      (_, importCall, quote, specifier) =>
+        `${importCall}${quote}${appendJsExtension(specifier)}${quote}`,
+    )
 
   if (patchedContent !== content)
     await fsp.writeFile(path.resolve(rootDir, filename), patchedContent, 'utf8')

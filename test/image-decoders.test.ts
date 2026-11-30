@@ -1,16 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { definePDFJSModule, extractImages, extractText, getDocumentProxy, inspectPages, registerImageDecoders, renderPageAsImage } from '../src/index'
+import {
+  definePDFJSModule,
+  extractImages,
+  extractText,
+  getDocumentProxy,
+  inspectPages,
+  registerImageDecoders,
+  renderPageAsImage,
+} from '../src/index'
 import { getPDF, isWorkerd } from './utils'
 
 const LOAD_IMAGE_DECODER_KEY = Symbol.for('unpdf.loadImageDecoder')
 
 const imageFunctions: [string, (data: Uint8Array) => Promise<unknown>][] = [
-  ['extractImages', data => extractImages(data, 1)],
-  ['inspectPages', data => inspectPages(data)],
+  ['extractImages', (data) => extractImages(data, 1)],
+  ['inspectPages', (data) => inspectPages(data)],
 ]
 // `@napi-rs/canvas` is a native addon workerd can't load.
 if (!isWorkerd)
-  imageFunctions.push(['renderPageAsImage', data => renderPageAsImage(data, 1, { canvasImport: () => import('@napi-rs/canvas') })])
+  imageFunctions.push([
+    'renderPageAsImage',
+    (data) => renderPageAsImage(data, 1, { canvasImport: () => import('@napi-rs/canvas') }),
+  ])
 
 describe('image decoders', () => {
   beforeEach(() => {
@@ -21,13 +32,18 @@ describe('image decoders', () => {
     vi.unstubAllGlobals()
   })
 
-  it.each(imageFunctions)('%s sets unpdf.loadImageDecoder and decodes CCITT and JPEG 2000 images without warnings', async (_, imageFunction) => {
-    const consoleWarnSpy = vi.spyOn(console, 'warn')
-    await imageFunction(await getPDF('image-decoders.pdf'))
+  it.each(imageFunctions)(
+    '%s sets unpdf.loadImageDecoder and decodes CCITT and JPEG 2000 images without warnings',
+    async (_, imageFunction) => {
+      const consoleWarnSpy = vi.spyOn(console, 'warn')
+      await imageFunction(await getPDF('image-decoders.pdf'))
 
-    expect((globalThis as Record<PropertyKey, unknown>)[LOAD_IMAGE_DECODER_KEY]).toBeTypeOf('function')
-    expect(consoleWarnSpy).not.toHaveBeenCalled()
-  })
+      expect((globalThis as Record<PropertyKey, unknown>)[LOAD_IMAGE_DECODER_KEY]).toBeTypeOf(
+        'function',
+      )
+      expect(consoleWarnSpy).not.toHaveBeenCalled()
+    },
+  )
 
   // Node.js shares PDF.js across files and keeps the WASM bytes an earlier test
   // loaded, so only workerd decodes through the registered loader here.
@@ -38,11 +54,15 @@ describe('image decoders', () => {
     const page = await pdf.getPage(1)
     await page.getOperatorList()
     const images = await Promise.all(
-      ['img_p0_1', 'img_p0_2'].map(name => new Promise<{ width: number }>(resolve => page.objs.get(name, resolve))),
+      ['img_p0_1', 'img_p0_2'].map(
+        (name) => new Promise<{ width: number }>((resolve) => page.objs.get(name, resolve)),
+      ),
     )
     await pdf.loadingTask.destroy()
 
-    expect((globalThis as Record<PropertyKey, unknown>)[LOAD_IMAGE_DECODER_KEY]).toBeTypeOf('function')
+    expect((globalThis as Record<PropertyKey, unknown>)[LOAD_IMAGE_DECODER_KEY]).toBeTypeOf(
+      'function',
+    )
     expect(consoleWarnSpy).not.toHaveBeenCalled()
     expect(images.map(({ width }) => width)).toEqual([16, 2])
   })
@@ -55,32 +75,37 @@ describe('image decoders', () => {
 
   // Only workerd isolates this file and decodes through the JS fallbacks, which
   // PDF.js loads on every attempt instead of caching the WASM bytes.
-  it.runIf(isWorkerd)('extractImages decodes CCITT and JPEG 2000 images after PDF.js tried them without unpdf.loadImageDecoder', async () => {
-    const pdf = await getDocumentProxy(await getPDF('image-decoders.pdf'))
-    await (await pdf.getPage(1)).getOperatorList()
+  it.runIf(isWorkerd)(
+    'extractImages decodes CCITT and JPEG 2000 images after PDF.js tried them without unpdf.loadImageDecoder',
+    async () => {
+      const pdf = await getDocumentProxy(await getPDF('image-decoders.pdf'))
+      await (await pdf.getPage(1)).getOperatorList()
 
-    const images = await extractImages(await getPDF('image-decoders.pdf'), 1)
-    await pdf.loadingTask.destroy()
-
-    expect(images.map(({ width }) => width)).toEqual([16, 2])
-  })
-
-  it.skipIf(isWorkerd)('extractImages decodes CCITT and JPEG 2000 images through pdfjs-dist without warnings', async () => {
-    const consoleWarnSpy = vi.spyOn(console, 'warn')
-    // `pdfjs-dist` would otherwise run on the worker the serverless build leaves
-    // under this global, which decodes through the registered loader.
-    vi.stubGlobal('pdfjsWorker', undefined)
-    definePDFJSModule(() => import('pdfjs-dist/legacy/build/pdf.mjs'))
-
-    try {
       const images = await extractImages(await getPDF('image-decoders.pdf'), 1)
+      await pdf.loadingTask.destroy()
 
-      expect(consoleWarnSpy).not.toHaveBeenCalled()
       expect(images.map(({ width }) => width)).toEqual([16, 2])
-    }
-    finally {
-      // @ts-expect-error: Dynamic import from package build.
-      definePDFJSModule(() => import('../dist/pdfjs'))
-    }
-  })
+    },
+  )
+
+  it.skipIf(isWorkerd)(
+    'extractImages decodes CCITT and JPEG 2000 images through pdfjs-dist without warnings',
+    async () => {
+      const consoleWarnSpy = vi.spyOn(console, 'warn')
+      // `pdfjs-dist` would otherwise run on the worker the serverless build leaves
+      // under this global, which decodes through the registered loader.
+      vi.stubGlobal('pdfjsWorker', undefined)
+      definePDFJSModule(() => import('pdfjs-dist/legacy/build/pdf.mjs'))
+
+      try {
+        const images = await extractImages(await getPDF('image-decoders.pdf'), 1)
+
+        expect(consoleWarnSpy).not.toHaveBeenCalled()
+        expect(images.map(({ width }) => width)).toEqual([16, 2])
+      } finally {
+        // @ts-expect-error: Dynamic import from package build.
+        definePDFJSModule(() => import('../dist/pdfjs'))
+      }
+    },
+  )
 })

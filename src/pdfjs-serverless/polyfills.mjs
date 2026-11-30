@@ -14,7 +14,7 @@ if (typeof Promise.withResolvers === 'undefined') {
 // Not yet available in Safari < 18.2.
 if (typeof Promise.try === 'undefined') {
   Promise.try = function (fn, ...args) {
-    return new Promise(resolve => resolve(fn(...args)))
+    return new Promise((resolve) => resolve(fn(...args)))
   }
 }
 
@@ -74,16 +74,15 @@ if (typeof Map.prototype.getOrInsert === 'undefined') {
 // `ReadableStream` async iteration is used by PDF.js v5.6+.
 // Not yet supported in Safari (all versions).
 if (
-  typeof ReadableStream !== 'undefined'
-  && typeof ReadableStream.prototype[Symbol.asyncIterator] === 'undefined'
+  typeof ReadableStream !== 'undefined' &&
+  typeof ReadableStream.prototype[Symbol.asyncIterator] === 'undefined'
 ) {
   const asyncIterator = function ({ preventCancel = false } = {}) {
     const reader = this.getReader()
     let isFinished = false
     let ongoing = Promise.resolve()
     const next = () => {
-      if (isFinished)
-        return Promise.resolve({ value: undefined, done: true })
+      if (isFinished) return Promise.resolve({ value: undefined, done: true })
       return reader.read().then(
         (result) => {
           if (result.done) {
@@ -100,8 +99,7 @@ if (
       )
     }
     const doReturn = (value) => {
-      if (isFinished)
-        return Promise.resolve({ value, done: true })
+      if (isFinished) return Promise.resolve({ value, done: true })
       isFinished = true
       if (preventCancel) {
         reader.releaseLock()
@@ -116,7 +114,10 @@ if (
         return (ongoing = ongoing.then(next, next))
       },
       return(value) {
-        return (ongoing = ongoing.then(() => doReturn(value), () => doReturn(value)))
+        return (ongoing = ongoing.then(
+          () => doReturn(value),
+          () => doReturn(value),
+        ))
       },
       [Symbol.asyncIterator]() {
         return this

@@ -4,7 +4,7 @@ import { definePDFJSModule, getDocumentProxy, renderPageAsImage } from '../src/i
 import { getPDF } from './utils'
 
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10]
-const JPEG_SIGNATURE = [0xFF, 0xD8, 0xFF]
+const JPEG_SIGNATURE = [0xff, 0xd8, 0xff]
 
 describe('renderPageAsImage', () => {
   it('renders a PDF as image', async () => {
@@ -17,11 +17,12 @@ describe('renderPageAsImage', () => {
   })
 
   it('encodes a lower JPEG quality into fewer bytes', async () => {
-    const render = async (quality: number) => renderPageAsImage(await getPDF('pdflatex-image.pdf'), 1, {
-      canvasImport: () => import('@napi-rs/canvas'),
-      format: 'jpeg',
-      quality,
-    })
+    const render = async (quality: number) =>
+      renderPageAsImage(await getPDF('pdflatex-image.pdf'), 1, {
+        canvasImport: () => import('@napi-rs/canvas'),
+        format: 'jpeg',
+        quality,
+      })
     const [lowQuality, highQuality] = await Promise.all([render(0.1), render(0.9)])
 
     expect(Array.from(lowQuality.subarray(0, 3))).toEqual(JPEG_SIGNATURE)
@@ -48,10 +49,12 @@ describe('renderPageAsImage', () => {
   })
 
   it.each(['scale', 'width', 'height'])('rejects a %s of 0', async (option) => {
-    await expect(renderPageAsImage(await getPDF('pdflatex-image.pdf'), 1, {
-      canvasImport: () => import('@napi-rs/canvas'),
-      [option]: 0,
-    })).rejects.toThrow('Invalid canvas size')
+    await expect(
+      renderPageAsImage(await getPDF('pdflatex-image.pdf'), 1, {
+        canvasImport: () => import('@napi-rs/canvas'),
+        [option]: 0,
+      }),
+    ).rejects.toThrow('Invalid canvas size')
   })
 
   it('renders with @napi-rs/canvas when a DOM shim defines `document`', async () => {
@@ -65,8 +68,7 @@ describe('renderPageAsImage', () => {
       })
 
       expect(Array.from(result.subarray(0, 8))).toEqual(PNG_SIGNATURE)
-    }
-    finally {
+    } finally {
       vi.unstubAllGlobals()
     }
   })
@@ -105,9 +107,10 @@ describe('page.render', () => {
 
       await page.render({ canvas: target as unknown as HTMLCanvasElement, viewport }).promise
 
-      expect(Array.from(target.getContext('2d').getImageData(10, 10, 1, 1).data)).toEqual([255, 0, 0, 255])
-    }
-    finally {
+      expect(Array.from(target.getContext('2d').getImageData(10, 10, 1, 1).data)).toEqual([
+        255, 0, 0, 255,
+      ])
+    } finally {
       vi.unstubAllGlobals()
       // @ts-expect-error: Dynamic import from package build.
       definePDFJSModule(() => import('../dist/pdfjs'))

@@ -32,8 +32,9 @@ Every method takes binary PDF data (`Uint8Array`, `ArrayBuffer`) or a document p
 ```ts
 import { extractText, getDocumentProxy } from 'unpdf'
 
-const buffer = await fetch('https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf')
-  .then(res => res.arrayBuffer())
+const buffer = await fetch(
+  'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+).then((res) => res.arrayBuffer())
 
 const pdf = await getDocumentProxy(new Uint8Array(buffer))
 const { totalPages, text } = await extractText(pdf, { mergePages: true })
@@ -51,8 +52,7 @@ import { extractImages } from 'unpdf'
 
 const images = await extractImages(pdf, 1, { format: 'png' })
 
-for (const [index, image] of images.entries())
-  await writeFile(`image-${index + 1}.png`, image.data)
+for (const [index, image] of images.entries()) await writeFile(`image-${index + 1}.png`, image.data)
 ```
 
 Without `format`, `data` holds raw RGBA pixels. Each image carries its `bounds` on the page.
@@ -86,8 +86,8 @@ const { pages } = await inspectPages(pdf)
 // Hidden OCR layers count as invisible text, so subtract them.
 const scannedPageNumbers = pages
   .map((page, index) => ({ ...page, pageNumber: index + 1 }))
-  .filter(page => page.textLength - page.invisibleTextLength < 20 && page.imageCoverage > 0.8)
-  .map(page => page.pageNumber)
+  .filter((page) => page.textLength - page.invisibleTextLength < 20 && page.imageCoverage > 0.8)
+  .map((page) => page.pageNumber)
 ```
 
 ### Process Untrusted PDFs
@@ -107,7 +107,10 @@ PDF.js does not execute scripts embedded in PDFs, but resource limits are your j
 Creates a `PDFDocumentProxy` with `useSystemFonts: true`. In Node.js with `pdfjs-dist` installed, it uses that package's standard fonts instead of system fonts and its CJK character maps (`cMapUrl`). A PDF.js build other than the serverless one also gets that package's image decoders (`wasmUrl`). Cloudflare Workers have no local `pdfjs-dist` – to extract text from CJK fonts without embedded mappings, pass `cMapUrl: 'https://unpkg.com/pdfjs-dist@6.5.438/cmaps/'`, `cMapPacked: true`, and `useWorkerFetch: true`. Your options override the defaults.
 
 ```ts
-function getDocumentProxy(data: Uint8Array | ArrayBuffer, options?: Parameters<typeof import('unpdf/pdfjs').getDocument>[0]): Promise<PDFDocumentProxy>
+function getDocumentProxy(
+  data: Uint8Array | ArrayBuffer,
+  options?: Parameters<typeof import('unpdf/pdfjs').getDocument>[0],
+): Promise<PDFDocumentProxy>
 ```
 
 ### `extractText`
@@ -115,7 +118,10 @@ function getDocumentProxy(data: Uint8Array | ArrayBuffer, options?: Parameters<t
 Extracts the text of every page, or one string with `mergePages: true` – line breaks kept, at most one blank line in a row.
 
 ```ts
-function extractText(data, options?: { mergePages?: boolean }): Promise<{ totalPages: number, text: string | string[] }>
+function extractText(
+  data,
+  options?: { mergePages?: boolean },
+): Promise<{ totalPages: number; text: string | string[] }>
 ```
 
 ### `extractTextItems`
@@ -123,7 +129,7 @@ function extractText(data, options?: { mergePages?: boolean }): Promise<{ totalP
 Extracts positioned text items per page: `str`, `x` and `y` in PDF space (origin bottom-left), `width`, `height`, `fontSize`, `fontFamily`, `dir`, `hasEOL`.
 
 ```ts
-function extractTextItems(data): Promise<{ totalPages: number, items: StructuredTextItem[][] }>
+function extractTextItems(data): Promise<{ totalPages: number; items: StructuredTextItem[][] }>
 ```
 
 ### `extractLinks`
@@ -131,7 +137,7 @@ function extractTextItems(data): Promise<{ totalPages: number, items: Structured
 Extracts the URLs of link annotations per page.
 
 ```ts
-function extractLinks(data): Promise<{ totalPages: number, links: string[][] }>
+function extractLinks(data): Promise<{ totalPages: number; links: string[][] }>
 ```
 
 ### `extractImages`
@@ -139,7 +145,11 @@ function extractLinks(data): Promise<{ totalPages: number, links: string[][] }>
 Extracts the images painted on a page – image XObjects, inline images, and image masks – as RGBA pixels or PNG bytes, each with its `width` and `height` in pixels and its `bounds` in PDF space.
 
 ```ts
-function extractImages(data, pageNumber: number, options?: { format?: 'rgba' | 'png' }): Promise<ExtractedImage[]>
+function extractImages(
+  data,
+  pageNumber: number,
+  options?: { format?: 'rgba' | 'png' },
+): Promise<ExtractedImage[]>
 ```
 
 ### `renderPageAsImage`
@@ -147,15 +157,19 @@ function extractImages(data, pageNumber: number, options?: { format?: 'rgba' | '
 Renders a page as image bytes, or as a data URL with `toDataURL: true`. `width` or `height` scale the page to that size.
 
 ```ts
-function renderPageAsImage(data, pageNumber: number, options?: {
-  canvasImport?: () => Promise<typeof import('@napi-rs/canvas')>
-  scale?: number // Default: 1
-  width?: number
-  height?: number
-  format?: 'png' | 'jpeg' | 'webp' // Default: 'png'
-  quality?: number // From 0 to 1, for JPEG and WebP
-  toDataURL?: boolean
-}): Promise<Uint8Array | string>
+function renderPageAsImage(
+  data,
+  pageNumber: number,
+  options?: {
+    canvasImport?: () => Promise<typeof import('@napi-rs/canvas')>
+    scale?: number // Default: 1
+    width?: number
+    height?: number
+    format?: 'png' | 'jpeg' | 'webp' // Default: 'png'
+    quality?: number // From 0 to 1, for JPEG and WebP
+    toDataURL?: boolean
+  },
+): Promise<Uint8Array | string>
 ```
 
 ### `inspectPages`
@@ -163,7 +177,7 @@ function renderPageAsImage(data, pageNumber: number, options?: {
 Measures each page: `textLength`, `invisibleTextLength` (text drawn invisibly, as by OCR layers), `imageCount`, and `imageCoverage` (share of the page covered by images, from 0 to 1).
 
 ```ts
-function inspectPages(data): Promise<{ totalPages: number, pages: PageInspection[] }>
+function inspectPages(data): Promise<{ totalPages: number; pages: PageInspection[] }>
 ```
 
 ### `getMeta`
@@ -171,7 +185,10 @@ function inspectPages(data): Promise<{ totalPages: number, pages: PageInspection
 Extracts the `/Info` dictionary and the XMP metadata (`null` without). `parseDates: true` turns the dates into `Date` objects.
 
 ```ts
-function getMeta(data, options?: { parseDates?: boolean }): Promise<{ info: PDFInfo, metadata: Metadata | null }>
+function getMeta(
+  data,
+  options?: { parseDates?: boolean },
+): Promise<{ info: PDFInfo; metadata: Metadata | null }>
 ```
 
 ### `definePDFJSModule`
