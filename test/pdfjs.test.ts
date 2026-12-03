@@ -1,6 +1,6 @@
 import { version as installedPDFJSVersion } from 'pdfjs-dist/package.json'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { definePDFJSModule, getResolvedPDFJS } from '../src/index'
+import { definePDFJSModule, getDocumentProxy, getResolvedPDFJS } from '../src/index'
 import { getPDF, isWorkerd } from './utils'
 
 describe('pdfjs resolution', () => {
@@ -60,6 +60,18 @@ describe('pdfjs resolution', () => {
       )
     },
   )
+})
+
+describe('annotations', () => {
+  // PDF.js tells the base `Annotation` class from its subclasses by class
+  // name, so this fails once the minifier mangles class names.
+  it('getAnnotations leaves out an invisible annotation of an unsupported subtype', async () => {
+    const pdf = await getDocumentProxy(await getPDF('hidden-annotation.pdf'))
+    const annotations = await (await pdf.getPage(1)).getAnnotations()
+
+    expect(annotations.map((annotation) => annotation.subtype)).toEqual(['Square'])
+    await pdf.loadingTask.destroy()
+  })
 })
 
 describe('ponyfills', () => {

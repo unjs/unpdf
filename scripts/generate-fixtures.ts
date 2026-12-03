@@ -5,6 +5,7 @@ const fixtures: Record<string, () => Uint8Array> = {
   'annotation-image.pdf': buildAnnotationImage,
   'cjk-predefined-cmap.pdf': buildCJKPredefinedCMap,
   'document.pdf': buildDocument,
+  'hidden-annotation.pdf': buildHiddenAnnotation,
   'image-decoders.pdf': buildImageDecoders,
   'images.pdf': buildImages,
   'scanned-pages.pdf': buildScannedPages,
@@ -99,6 +100,16 @@ function buildDocument(): Uint8Array {
   function linkAnnotation(rectangle: string, target: string) {
     return `<< /Type /Annot /Subtype /Link /Rect ${rectangle} /Border [0 0 0] ${target} >>`
   }
+}
+
+function buildHiddenAnnotation(): Uint8Array {
+  return serializePDF([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [4 0 R 5 0 R] >>',
+    '<< /Type /Annot /Subtype /Unsupported /Rect [10 10 50 50] /F 1 >>',
+    '<< /Type /Annot /Subtype /Square /Rect [60 60 100 100] >>',
+  ])
 }
 
 function buildImageDecoders(): Uint8Array {
