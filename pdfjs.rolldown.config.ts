@@ -1,4 +1,8 @@
 import type { RolldownOptions } from 'rolldown'
+import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { realpathSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { defineConfig } from 'rolldown'
 import {
   assertRuntimePatchesFirst,
@@ -6,6 +10,13 @@ import {
   patchPDFJSSource,
   routeToPonyfills,
 } from './src/pdfjs-serverless/rolldown/plugins'
+import { preprocessPDFJS } from './src/pdfjs-serverless/rolldown/preprocess'
+
+// Real path, since Rolldown identifies modules by it.
+const pdfjsDir = realpathSync('vendor/pdf.js')
+const pdfjsSourceDir = join(pdfjsDir, 'src')
+const serverlessDir = resolve('src/pdfjs-serverless')
+const { version, commit } = readPDFJSBuild()
 
 const config: RolldownOptions = defineConfig({
   input: {
@@ -13,12 +24,33 @@ const config: RolldownOptions = defineConfig({
     'pdfjs-decoders': 'src/pdfjs-serverless/decoders/default.mjs',
     'pdfjs-decoders-workerd': 'src/pdfjs-serverless/decoders/workerd.mjs',
   },
+  resolve: {
+    alias: {
+      'pdfjs-external': join(pdfjsDir, 'external'),
+      // The aliases of the `generic` target in PDF.js' `gulpfile.mjs`.
+      pdfjs: pdfjsSourceDir,
+      'display-binary_data_factory': join(serverlessDir, 'binary-data-factory.mjs'),
+      'display-network_stream': join(pdfjsSourceDir, 'display/network_stream.js'),
+      'display-node_utils': join(serverlessDir, 'node-utils.mjs'),
+    },
+  },
+  // An unresolved import would become an external one.
+  onLog(level, log, defaultHandler) {
+    if (log.code === 'UNRESOLVED_IMPORT') defaultHandler('error', log)
+    else defaultHandler(level, log)
+  },
   // The root `"sideEffects": false` applies to the sources read here too, which
   // would drop the mock and polyfill modules whose only job is to mutate
   // globals. Only an explicit rule outranks the manifest – a blanket
   // `moduleSideEffects: true` does not.
   treeshake: {
-    moduleSideEffects: [{ test: /[\\/]src[\\/]pdfjs-serverless[\\/]/, sideEffects: true }],
+    moduleSideEffects: [
+      { test: /[\\/]src[\\/]pdfjs-serverless[\\/]/, sideEffects: true },
+      // The editor modules only declare, but Rolldown counts their classes'
+      // static fields as side effects, which would keep the editors after
+      // `dropViewer` removed their exports.
+      { test: /[\\/]src[\\/]display[\\/]editor[\\/]/, sideEffects: false },
+    ],
   },
   moduleTypes: {
     '.wasm': 'binary',
@@ -44,7 +76,46 @@ const config: RolldownOptions = defineConfig({
       },
     },
   },
-  plugins: [patchPDFJSSource(), dropViewer(), routeToPonyfills(), assertRuntimePatchesFirst()],
+  plugins: [
+    preprocessPDFJS({
+      pdfjsDir,
+      // The `generic` target of PDF.js' `gulpfile.mjs`.
+      defines: {
+        SKIP_BABEL: true,
+        WORKER_THREAD: false,
+        TESTING: false,
+        COVERAGE: false,
+        INTERNAL_EVT: randomUUID(),
+        GENERIC: true,
+        MOZCENTRAL: false,
+        GECKOVIEW: false,
+        CHROME: false,
+        MINIFIED: false,
+        COMPONENTS: false,
+        LIB: false,
+        IMAGE_DECODERS: false,
+        INTERNAL_VIEWER: false,
+        BUNDLE_VERSION: version,
+        BUNDLE_BUILD: commit,
+      },
+      rawImportModule: join(serverlessDir, 'raw-import.mjs'),
+    }),
+    patchPDFJSSource(),
+    dropViewer(pdfjsSourceDir),
+    routeToPonyfills(),
+    assertRuntimePatchesFirst(pdfjsSourceDir),
+  ],
 })
 
 export default config
+
+// PDF.js derives its version from the commit count since `pdfjs.config`'s
+// base commit, which the shallow checkout lacks.
+function readPDFJSBuild() {
+  const git = (...args: string[]) =>
+    execFileSync('git', ['-C', pdfjsDir, ...args], { encoding: 'utf8' }).trim()
+  return {
+    version: git('describe', '--tags', '--exact-match').replace(/^v/, ''),
+    commit: git('rev-parse', '--short=9', 'HEAD'),
+  }
+}

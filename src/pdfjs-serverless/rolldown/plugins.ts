@@ -1,82 +1,58 @@
 import type { OutputBundle, OutputChunk, Plugin } from 'rolldown'
 import { fileURLToPath } from 'node:url'
 import { viewerExports } from '../viewer-exports'
-
-// PDF.js' built-in `NodeCanvasFactory` becomes the document-level canvas
-// factory when no `CanvasFactory` option is passed to `getDocument` and is
-// asked for intermediate canvases (soft masks, transparency groups, tiling
-// patterns). Bridge its `@napi-rs/canvas` require to the module shared by
-// `resolveCanvasModule` through a well-known global symbol; without a
-// resolved module, keep the descriptive error.
-const canvasMock = `
-new Proxy({}, {
-  get(target, prop) {
-    const canvasModule = globalThis[Symbol.for("unpdf.canvasModule")]
-    if (canvasModule)
-      return canvasModule[prop]
-    return () => {
-      throw new Error("@napi-rs/canvas is not available in this environment")
-    }
-  },
-})
-`.trim()
-
-// `registerImageDecoders` sets the loader under this symbol; until it runs,
-// PDF.js skips these images with warnings.
-const loadImageDecoder = `(globalThis[Symbol.for("unpdf.loadImageDecoder")] ?? (fileName => { throw new Error(\`No image decoder registered for \${fileName}: call registerImageDecoders() from unpdf first\`) }))`
+import { createDirTest, toPosixPath, withInjections } from './utils'
 
 // Anchors match verbatim, so multi-line anchors carry the exact indentation of
 // the PDF.js source.
 const patches: Record<string, string> = {
-  // Take the inlined worker from its global instead of importing it at runtime.
-  'await import(\n      /*webpackIgnore: true*/\n      /*@vite-ignore*/\n      this.workerSrc)':
-    'globalThis.pdfjsWorker',
-  // Force setting up fake PDF.js worker.
-  '#isWorkerDisabled = false': '#isWorkerDisabled = true',
-  'require("@napi-rs/canvas")': canvasMock,
-  // Load the image decoders through the registered loader instead of `wasmUrl`.
-  // PDF.js still falls back to the JS decoders when a WASM decoder fails to load
-  // or compile, as in workerd.
-  /* eslint-disable no-template-curly-in-string -- The anchors match template literals in the PDF.js source. */
-  'if (WasmImage.#useWorkerFetch) {\n        this.#buffer = await fetchBinaryData(`${WasmImage.#wasmUrl}${this._filename}`);\n      } else {\n        this.#buffer = await WasmImage.#getHandler().sendWithPromise("FetchBinaryData", {\n          kind: "wasmUrl",\n          filename: this._filename\n        });\n      }': `this.#buffer = await ${loadImageDecoder}(this._filename);`,
-  'await import(\n    /*webpackIgnore: true*/\n    /*@vite-ignore*/\n    `${WasmImage.#wasmUrl}${this._noWasmFilename}`)': `{ default: await ${loadImageDecoder}(this._noWasmFilename) }`,
-  /* eslint-enable no-template-curly-in-string */
+  // PDF.js passes `Module.instantiateWasm` to its Emscripten decoders, so its
+  // Babel preprocessor takes the guard as always true. That drops the fallback
+  // locating the WASM file through `new URL(..., import.meta.url)`.
+  'var instantiateWasm=Module["instantiateWasm"];if(instantiateWasm){':
+    'var instantiateWasm=Module["instantiateWasm"];if(true){',
+  // Silence the "Setting up fake worker." warning: the inlined worker always
+  // runs on the main thread.
+  'static #isWorkerDisabled = false;': 'static #isWorkerDisabled = true;',
+  // Keep the registered loader when the worker fetches the WASM decoders itself,
+  // which `binary-data-factory.mjs` cannot reach.
+  // eslint-disable-next-line no-template-curly-in-string
+  'this.#buffer = await fetchBinaryData(\n          `${WasmImage.#wasmUrl}${this._filename}`\n        );':
+    'this.#buffer = await unpdfLoadImageDecoder(this._filename);',
   // Forget a decoder that failed to load while no loader was registered at the
   // attempt's start, so images decoded after registration don't wait for the
   // next `cleanup` to get it. A newer module promise, or a failure from a loader
   // registered before the attempt, stays cached.
-  'this.#modulePromise = Promise.race([promise, ImageDecoder({\n        warn: warn,\n        instantiateWasm: this.#instantiateWasm.bind(this, resolve)\n      })]);': `{ const hasLoader = Boolean(globalThis[Symbol.for("unpdf.loadImageDecoder")]); const modulePromise = Promise.race([promise, ImageDecoder({ warn, instantiateWasm: this.#instantiateWasm.bind(this, resolve) })]).then(module => { if (!module && !hasLoader && this.#modulePromise === modulePromise) this.#modulePromise = null; return module; }); this.#modulePromise = modulePromise; }`,
-  'warn("Please use the `legacy` build in Node.js environments.")': '',
+  'this.#modulePromise = Promise.race([\n        promise,\n        ImageDecoder({\n          warn,\n          instantiateWasm: this.#instantiateWasm.bind(this, resolve),\n        }),\n      ]);': `{ const hasLoader = Boolean(globalThis[Symbol.for("unpdf.loadImageDecoder")]); const modulePromise = Promise.race([promise, ImageDecoder({ warn, instantiateWasm: this.#instantiateWasm.bind(this, resolve) })]).then(module => { if (!module && !hasLoader && this.#modulePromise === modulePromise) this.#modulePromise = null; return module; }); this.#modulePromise = modulePromise; }`,
   // Route the `Uint8Array` method calls to the ponyfills `routeToPonyfills` injects.
   'data.toBase64()': 'unpdfToBase64(data)',
-  '[hashOriginal.toHex(), hashModified?.toHex() ?? null]':
-    '[unpdfToHex(hashOriginal), hashModified ? unpdfToHex(hashModified) : null]',
+  'hashOriginal.toHex(),\n      hashModified?.toHex() ?? null,':
+    'unpdfToHex(hashOriginal), hashModified ? unpdfToHex(hashModified) : null,',
 }
 
-// Each edit cuts a tie that keeps the viewer layers in the bundle after their
-// exports are gone. The static fields hold side effects Rolldown cannot prove
-// pure; their stubs are safe only because `dropViewer` asserts their classes
-// are dropped.
+// Each edit cuts a reference from the code the bundle keeps to the viewer
+// layers, which would keep them in the bundle after their exports are gone.
 const viewerEdits: [pattern: RegExp, replacement: string][] = [
   // Exposes a highlight drawer to PDF.js' own tests.
-  [/^\{\n {2}globalThis\._pdfjsTestingUtils = \{[^}]*\};\n\}\n/m, ''],
+  [/globalThis\._pdfjsTestingUtils = \{[^}]*\};/, ''],
   // Clears the caches of text layers no one can create.
   [/TextLayer\.cleanup\(\);/g, ''],
   // Only the editor UI manager puts editors into the annotation storage.
   [/\b[\w.]+ instanceof AnnotationEditor\b/g, 'false'],
-  [/static _colorManager = new ColorManager\(\);/, 'static _colorManager = null;'],
-  [/static #editorTypes = new Map\(\[[^\]]*\]\.map\([^;]*\);/, 'static #editorTypes = null;'],
-  [/static _editorType = AnnotationEditorType\.\w+;/g, 'static _editorType = null;'],
-  [/static #neighborIdToIndex = new Int32Array\([^)]*\);/, 'static #neighborIdToIndex = null;'],
 ]
 
 // `keepNames` keeps every class and function name, whether the minifier emits a
-// declaration or an assignment. `AnnotationEditor` is the base class whose
-// static field the edits stub.
+// declaration or an assignment. `AnnotationEditor` is the editors' base class,
+// which no export names.
 const VIEWER_NAME_PATTERN = new RegExp(
   `\\b(${[...viewerExports, 'AnnotationEditor'].join('|')})\\b`,
 )
 
+// The check `gulpfile.mjs` runs on its own bundles: consumer bundlers resolve
+// this pattern statically and fail on the missing file.
+const IMPORT_META_URL_PATTERN = /new URL\([^,)]*,\s*import\.meta\.url/
+
+const imageDecoderPath = fileURLToPath(new URL('../image-decoder.mjs', import.meta.url))
 const ponyfillsPath = fileURLToPath(new URL('../ponyfills.mjs', import.meta.url))
 
 const ponyfillInjections: Record<string, [string, string]> = {
@@ -100,13 +76,18 @@ const UNROUTED_BUILTIN_PATTERN = new RegExp(
  * Applies the PDF.js source patches as raw literal substitutions and asserts
  * that every anchor matched at least once. A missed anchor means the upstream
  * PDF.js source drifted, so the build fails loudly instead of silently
- * shipping an unpatched bundle.
+ * shipping an unpatched bundle, as it does on a leftover `import.meta.url`.
  */
 export function patchPDFJSSource(): Plugin {
   const hitCounts = new Map<string, number>(Object.keys(patches).map((anchor) => [anchor, 0]))
 
   return {
     name: 'pdfjs-serverless:patch-source',
+    options(inputOptions) {
+      return withInjections(inputOptions, {
+        unpdfLoadImageDecoder: [imageDecoderPath, 'loadImageDecoder'],
+      })
+    },
     transform(code) {
       let patched = code
       let hasChanged = false
@@ -139,6 +120,14 @@ export function patchPDFJSSource(): Plugin {
         )
       }
     },
+    generateBundle(_options, bundle) {
+      for (const output of Object.values(bundle)) {
+        if (output.type === 'chunk' && IMPORT_META_URL_PATTERN.test(output.code))
+          throw new Error(
+            `[pdfjs-serverless] ${output.fileName} uses new URL(..., import.meta.url).`,
+          )
+      }
+    },
   }
 }
 
@@ -152,13 +141,7 @@ export function routeToPonyfills(): Plugin {
   return {
     name: 'pdfjs-serverless:route-to-ponyfills',
     options(inputOptions) {
-      return {
-        ...inputOptions,
-        transform: {
-          ...inputOptions.transform,
-          inject: { ...inputOptions.transform?.inject, ...ponyfillInjections },
-        },
-      }
+      return withInjections(inputOptions, ponyfillInjections)
     },
     generateBundle(_options, bundle) {
       for (const output of Object.values(bundle)) {
@@ -177,35 +160,50 @@ export function routeToPonyfills(): Plugin {
   }
 }
 
-export function dropViewer(): Plugin {
+export function dropViewer(pdfjsSourceDir: string): Plugin {
+  const isPDFJSSource = createDirTest(pdfjsSourceDir)
+  const entryPath = `${toPosixPath(pdfjsSourceDir)}/pdf.js`
+  const hitCounts = new Map(viewerEdits.map(([pattern]) => [pattern, 0]))
   let hasDroppedViewer = false
 
   return {
     name: 'pdfjs-serverless:drop-viewer',
     transform(code, id) {
-      if (!id.replaceAll('\\', '/').endsWith('/pdfjs-dist/build/pdf.mjs')) return null
+      if (!isPDFJSSource(id)) return null
 
-      let patched = withoutViewerNames(code)
+      let patched = code
+      if (toPosixPath(id) === entryPath) {
+        patched = withoutViewerNames(patched)
+        hasDroppedViewer = true
+      }
       for (const [pattern, replacement] of viewerEdits) {
         const nextPatched = patched.replace(pattern, replacement)
-        if (nextPatched === patched) {
-          throw new Error(
-            `[pdfjs-serverless] The viewer anchor ${pattern} never matched, ` +
-              `so the PDF.js source has likely drifted.`,
-          )
-        }
+        if (nextPatched === patched) continue
+
+        hitCounts.set(pattern, hitCounts.get(pattern)! + 1)
         patched = nextPatched
       }
 
-      hasDroppedViewer = true
-      return { code: patched, map: null }
+      return patched === code ? null : { code: patched, map: null }
     },
     // Throwing after an earlier error would replace it.
     buildEnd(error) {
-      if (!error && !hasDroppedViewer)
+      if (error) return
+      if (!hasDroppedViewer)
+        throw new Error(`[pdfjs-serverless] No \`src/pdf.js\` to drop the viewer from.`)
+
+      const missedPatterns = [...hitCounts]
+        .filter(([, count]) => count === 0)
+        .map(([pattern]) => pattern)
+
+      if (missedPatterns.length > 0) {
         throw new Error(
-          `[pdfjs-serverless] No \`pdfjs-dist/build/pdf.mjs\` to drop the viewer from.`,
+          `[pdfjs-serverless] The following viewer anchors never matched, ` +
+            `so the PDF.js source has likely drifted:\n${missedPatterns
+              .map((pattern) => `  - ${pattern}`)
+              .join('\n')}`,
         )
+      }
     },
     generateBundle(_options, bundle) {
       const match = VIEWER_NAME_PATTERN.exec(findEntryChunk(bundle).code)
@@ -227,19 +225,18 @@ export function dropViewer(): Plugin {
  * PDF.js reaching for globals that are not there, so the build fails loudly
  * instead.
  */
-export function assertRuntimePatchesFirst(): Plugin {
+export function assertRuntimePatchesFirst(pdfjsSourceDir: string): Plugin {
   const runtimePatches = ['mocks.mjs', 'polyfills.mjs']
 
   return {
     name: 'pdfjs-serverless:assert-runtime-patches-first',
     generateBundle(_options, bundle) {
       // Rolldown lists a chunk's modules in evaluation order, and the chunks
-      // a chunk imports statically evaluate before it. The lazy decoder chunks
-      // hold `pdfjs-dist` modules too, but never evaluate eagerly.
+      // a chunk imports statically evaluate before it.
       const moduleIds = collectStaticChunks(findEntryChunk(bundle), bundle)
         .flatMap((chunk) => chunk.moduleIds)
-        .map((id) => id.replaceAll('\\', '/'))
-      const firstPDFJSIndex = moduleIds.findIndex((id) => id.includes('/pdfjs-dist/'))
+        .map(toPosixPath)
+      const firstPDFJSIndex = moduleIds.findIndex(createDirTest(pdfjsSourceDir))
 
       for (const filename of runtimePatches) {
         const index = moduleIds.findIndex((id) => id.endsWith(`/pdfjs-serverless/${filename}`))
@@ -288,21 +285,26 @@ function collectStaticChunks(entryChunk: OutputChunk, bundle: OutputBundle): Out
 function withoutViewerNames(code: string): string {
   const exportPattern = /^export \{([^}]+)\};$/m
   const globalPattern = /^globalThis\.pdfjsLib = \{([^}]+)\};$/m
+  const splitNames = (list: string) =>
+    list
+      .split(',')
+      .map((name) => name.trim())
+      .filter(Boolean)
   const exportList = exportPattern.exec(code)?.[1]
   if (!exportList) {
     throw new Error(
-      `[pdfjs-serverless] \`pdfjs-dist/build/pdf.mjs\` has no export list to drop the viewer from, ` +
+      `[pdfjs-serverless] \`src/pdf.js\` has no export list to drop the viewer from, ` +
         `so the PDF.js source has likely drifted.`,
     )
   }
   if (!globalPattern.test(code)) {
     throw new Error(
-      `[pdfjs-serverless] \`pdfjs-dist/build/pdf.mjs\` has no \`pdfjsLib\` global to drop the viewer from, ` +
+      `[pdfjs-serverless] \`src/pdf.js\` has no \`pdfjsLib\` global to drop the viewer from, ` +
         `so the PDF.js source has likely drifted.`,
     )
   }
 
-  const exportNames = exportList.split(',').map((name) => name.trim())
+  const exportNames = splitNames(exportList)
   const missingNames = viewerExports.filter((name) => !exportNames.includes(name))
   if (missingNames.length > 0) {
     throw new Error(
@@ -318,10 +320,9 @@ function withoutViewerNames(code: string): string {
       () => `export { ${exportNames.filter((name) => !isViewerName(name)).join(', ')} };`,
     )
     .replace(globalPattern, (_, members: string) => {
-      const keptMembers = members
-        .split(',')
-        .map((member) => member.trim())
-        .filter((member) => !isViewerName(member.split(':')[0]!.trim()))
+      const keptMembers = splitNames(members).filter(
+        (member) => !isViewerName(member.split(':')[0]!.trim()),
+      )
       return `globalThis.pdfjsLib = { ${keptMembers.join(', ')} };`
     })
 }

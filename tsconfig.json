@@ -17,5 +17,5 @@
     "erasableSyntaxOnly": true,
     "skipLibCheck": true
   },
-  "exclude": ["node_modules", "test/types"]
+  "exclude": ["node_modules", "test/types", "vendor"]
 }

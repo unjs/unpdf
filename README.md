@@ -232,9 +232,10 @@ In Node.js, import the legacy build as shown. The default `pdfjs-dist` entry tar
 > [!NOTE]
 > The serverless PDF.js bundle is built from PDF.js v6.5.438. It requires the global `Iterator` constructor (Safari 18.4+); without it, importing the bundle throws.
 
-Heart and soul of this package is the [`pdfjs.rolldown.config.ts`](./pdfjs.rolldown.config.ts) file. It uses [Rolldown](https://rolldown.rs/) to bundle PDF.js for serverless environments. The key techniques:
+Heart and soul of this package is the [`pdfjs.rolldown.config.ts`](./pdfjs.rolldown.config.ts) file. It uses [Rolldown](https://rolldown.rs/) to bundle PDF.js for serverless environments, straight from the source of its PDF.js release tag. The key techniques:
 
-- **Source patches** make PDF.js use what the bundle provides: the inlined worker, the bundled image decoders, and the `@napi-rs/canvas` module passed as `canvasImport`.
+- **Build seams** that PDF.js keeps for its own targets point at unpdf's modules: its Node.js utilities hand PDF.js the `@napi-rs/canvas` module passed as `canvasImport`, and its binary data factory and raw import load the bundled image decoders.
+- **Source patches** cover what PDF.js has no seam for, such as the worker fetching a WASM decoder itself, or retrying a decoder once `registerImageDecoders` has run.
 - **Worker inlining** embeds the PDF.js worker directly into the main bundle, since serverless runtimes cannot load separate worker files.
 - **Viewer removal** leaves out the text, annotation, XFA, drawing, and editor layers PDF.js offers viewers, plus the helpers that only feed them, since the layers build DOM elements serverless runtimes lack. Build a viewer on `pdfjs-dist` instead.
 - **Bundled image decoders** ship PDF.js' JBIG2 and OpenJPEG decoders, WASM and JS fallback, as lazy chunks, so CCITT, JBIG2, and JPEG 2000 images decode without `pdfjs-dist`, and a bundle that only extracts text leaves them out. Bundlers that resolve the `workerd` condition, like Wrangler, ship only the JS fallbacks.
