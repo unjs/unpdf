@@ -19,3 +19,6 @@ export async function consumeExportedTypes(
 
   return [image, metadata]
 }
+
+// @ts-expect-error: The serverless build leaves out the viewer layers.
+export type { TextLayer } from 'unpdf/pdfjs'

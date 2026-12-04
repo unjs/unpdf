@@ -1,9 +1,13 @@
 import type { DocumentInitParameters, PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api'
 import type * as PDFJS from 'pdfjs-dist/types/src/pdf'
+import type { ViewerExport } from './pdfjs-serverless/viewer-exports'
 import { polyfillDOMMatrix } from './_internal/dommatrix-polyfill'
 
+/** The PDF.js API every build offers, the serverless one included. */
+type PDFJSModule = Omit<typeof PDFJS, ViewerExport>
+
 let pdfjsLoader: (() => Promise<any>) | undefined
-let resolvedModule: Promise<typeof PDFJS> | undefined
+let resolvedModule: Promise<PDFJSModule> | undefined
 let isWasmCompilable: boolean | undefined
 
 /**
@@ -104,7 +108,7 @@ export function definePDFJSModule(pdfjs: () => Promise<any>): void {
   resolvedModule = undefined
 }
 
-export function getResolvedPDFJS(): Promise<typeof PDFJS> {
+export function getResolvedPDFJS(): Promise<PDFJSModule> {
   resolvedModule ??= loadPDFJS(pdfjsLoader).catch((error) => {
     // Let the next call retry instead of caching the failure.
     resolvedModule = undefined
@@ -125,7 +129,7 @@ export async function interopDefault<T>(
   return (resolved as any).default || resolved
 }
 
-async function loadPDFJS(loader?: () => Promise<any>): Promise<typeof PDFJS> {
+async function loadPDFJS(loader?: () => Promise<any>): Promise<PDFJSModule> {
   try {
     const pdfjs = await interopDefault(loader ? loader() : import('unpdf/pdfjs'))
     // After the import, so the legacy `pdfjs-dist` build installs the `DOMMatrix`

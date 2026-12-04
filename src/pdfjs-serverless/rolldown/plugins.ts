@@ -1,6 +1,7 @@
 import type { OutputBundle, OutputChunk, Plugin } from 'rolldown'
-import { writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import { viewerExports } from '../viewer-exports'
 
 // PDF.js' built-in `NodeCanvasFactory` becomes the document-level canvas
 // factory when no `CanvasFactory` option is passed to `getDocument` and is
@@ -49,10 +50,33 @@ const patches: Record<string, string> = {
   'warn("Please use the `legacy` build in Node.js environments.")': '',
   // Route the `Uint8Array` method calls to the ponyfills `routeToPonyfills` injects.
   'data.toBase64()': 'unpdfToBase64(data)',
-  'bytes.toBase64()': 'unpdfToBase64(bytes)',
   '[hashOriginal.toHex(), hashModified?.toHex() ?? null]':
     '[unpdfToHex(hashOriginal), hashModified ? unpdfToHex(hashModified) : null]',
 }
+
+// Each edit cuts a tie that keeps the viewer layers in the bundle after their
+// exports are gone. The static fields hold side effects Rolldown cannot prove
+// pure; their stubs are safe only because `dropViewer` asserts their classes
+// are dropped.
+const viewerEdits: [pattern: RegExp, replacement: string][] = [
+  // Exposes a highlight drawer to PDF.js' own tests.
+  [/^\{\n {2}globalThis\._pdfjsTestingUtils = \{[^}]*\};\n\}\n/m, ''],
+  // Clears the caches of text layers no one can create.
+  [/TextLayer\.cleanup\(\);/g, ''],
+  // Only the editor UI manager puts editors into the annotation storage.
+  [/\b[\w.]+ instanceof AnnotationEditor\b/g, 'false'],
+  [/static _colorManager = new ColorManager\(\);/, 'static _colorManager = null;'],
+  [/static #editorTypes = new Map\(\[[^\]]*\]\.map\([^;]*\);/, 'static #editorTypes = null;'],
+  [/static _editorType = AnnotationEditorType\.\w+;/g, 'static _editorType = null;'],
+  [/static #neighborIdToIndex = new Int32Array\([^)]*\);/, 'static #neighborIdToIndex = null;'],
+]
+
+// `keepNames` keeps every class and function name, whether the minifier emits a
+// declaration or an assignment. `AnnotationEditor` is the base class whose
+// static field the edits stub.
+const VIEWER_NAME_PATTERN = new RegExp(
+  `\\b(${[...viewerExports, 'AnnotationEditor'].join('|')})\\b`,
+)
 
 const ponyfillsPath = fileURLToPath(new URL('../ponyfills.mjs', import.meta.url))
 
@@ -151,6 +175,48 @@ export function routeToPonyfills(): Plugin {
   }
 }
 
+export function dropViewer(): Plugin {
+  let hasDroppedViewer = false
+
+  return {
+    name: 'pdfjs-serverless:drop-viewer',
+    transform(code, id) {
+      if (!id.replaceAll('\\', '/').endsWith('/pdfjs-dist/build/pdf.mjs')) return null
+
+      let patched = withoutViewerNames(code)
+      for (const [pattern, replacement] of viewerEdits) {
+        const nextPatched = patched.replace(pattern, replacement)
+        if (nextPatched === patched) {
+          throw new Error(
+            `[pdfjs-serverless] The viewer anchor ${pattern} never matched, ` +
+              `so the PDF.js source has likely drifted.`,
+          )
+        }
+        patched = nextPatched
+      }
+
+      hasDroppedViewer = true
+      return { code: patched, map: null }
+    },
+    // Throwing after an earlier error would replace it.
+    buildEnd(error) {
+      if (!error && !hasDroppedViewer)
+        throw new Error(
+          `[pdfjs-serverless] No \`pdfjs-dist/build/pdf.mjs\` to drop the viewer from.`,
+        )
+    },
+    generateBundle(_options, bundle) {
+      const match = VIEWER_NAME_PATTERN.exec(findEntryChunk(bundle).code)
+      if (match) {
+        throw new Error(
+          `[pdfjs-serverless] The bundle still holds the viewer's \`${match[1]}\`, ` +
+            `so PDF.js has likely added a tie to its viewer layers that \`viewerEdits\` does not cut.`,
+        )
+      }
+    },
+  }
+}
+
 /**
  * Asserts that the modules patching the runtime are bundled and evaluated
  * before the first PDF.js module. They export nothing, so tree-shaking drops
@@ -168,14 +234,7 @@ export function assertRuntimePatchesFirst(): Plugin {
       // Rolldown lists a chunk's modules in evaluation order, and the chunks
       // a chunk imports statically evaluate before it. The lazy decoder chunks
       // hold `pdfjs-dist` modules too, but never evaluate eagerly.
-      const entryChunk = Object.values(bundle).find(
-        (output): output is OutputChunk =>
-          output.type === 'chunk' && output.isEntry && output.name === 'pdfjs',
-      )
-      if (!entryChunk)
-        throw new Error(`[pdfjs-serverless] The bundle has no \`pdfjs\` entry chunk to check.`)
-
-      const moduleIds = collectStaticChunks(entryChunk, bundle)
+      const moduleIds = collectStaticChunks(findEntryChunk(bundle), bundle)
         .flatMap((chunk) => chunk.moduleIds)
         .map((id) => id.replaceAll('\\', '/'))
       const firstPDFJSIndex = moduleIds.findIndex((id) => id.includes('/pdfjs-dist/'))
@@ -204,14 +263,26 @@ export function assertRuntimePatchesFirst(): Plugin {
 export function pdfjsTypes(): Plugin {
   return {
     name: 'pdfjs-serverless:types',
-    async writeBundle() {
+    async generateBundle(_options, bundle) {
+      const declarations = await this.resolve('pdfjs-dist/types/src/pdf.d.ts')
+      if (!declarations)
+        throw new Error(`[pdfjs-serverless] The PDF.js declarations could not be resolved.`)
+
+      const typeNames = [
+        ...(await readFile(declarations.id, 'utf8')).matchAll(/^export type (\w+) =/gm),
+      ].map(([, name]) => name)
+
       // The explicit `.js` extension keeps the declarations resolvable under
       // `moduleResolution: "nodenext"`.
-      const typeExports = `
-export * from './types/src/pdf.js'
-`.trimStart()
-
-      await writeFile('dist/pdfjs.d.mts', typeExports, 'utf8')
+      this.emitFile({
+        type: 'asset',
+        fileName: 'pdfjs.d.mts',
+        source: [
+          `export type { ${typeNames.join(', ')} } from './types/src/pdf.js'`,
+          `export { ${findEntryChunk(bundle).exports.join(', ')} } from './types/src/pdf.js'`,
+          '',
+        ].join('\n'),
+      })
     },
   }
 }
@@ -236,4 +307,56 @@ function collectStaticChunks(entryChunk: OutputChunk, bundle: OutputBundle): Out
 
   visit(entryChunk)
   return orderedChunks
+}
+
+/** The `pdfjsLib` global mirrors the export list, so it would keep the viewer alive too. */
+function withoutViewerNames(code: string): string {
+  const exportPattern = /^export \{([^}]+)\};$/m
+  const globalPattern = /^globalThis\.pdfjsLib = \{([^}]+)\};$/m
+  const exportList = exportPattern.exec(code)?.[1]
+  if (!exportList) {
+    throw new Error(
+      `[pdfjs-serverless] \`pdfjs-dist/build/pdf.mjs\` has no export list to drop the viewer from, ` +
+        `so the PDF.js source has likely drifted.`,
+    )
+  }
+  if (!globalPattern.test(code)) {
+    throw new Error(
+      `[pdfjs-serverless] \`pdfjs-dist/build/pdf.mjs\` has no \`pdfjsLib\` global to drop the viewer from, ` +
+        `so the PDF.js source has likely drifted.`,
+    )
+  }
+
+  const exportNames = exportList.split(',').map((name) => name.trim())
+  const missingNames = viewerExports.filter((name) => !exportNames.includes(name))
+  if (missingNames.length > 0) {
+    throw new Error(
+      `[pdfjs-serverless] PDF.js no longer exports ${missingNames.join(', ')}, ` +
+        `so \`viewerExports\` has likely drifted.`,
+    )
+  }
+
+  const isViewerName = (name: string) => (viewerExports as readonly string[]).includes(name)
+  return code
+    .replace(
+      exportPattern,
+      () => `export { ${exportNames.filter((name) => !isViewerName(name)).join(', ')} };`,
+    )
+    .replace(globalPattern, (_, members: string) => {
+      const keptMembers = members
+        .split(',')
+        .map((member) => member.trim())
+        .filter((member) => !isViewerName(member.split(':')[0]!.trim()))
+      return `globalThis.pdfjsLib = { ${keptMembers.join(', ')} };`
+    })
+}
+
+function findEntryChunk(bundle: OutputBundle): OutputChunk {
+  const entryChunk = Object.values(bundle).find(
+    (output): output is OutputChunk =>
+      output.type === 'chunk' && output.isEntry && output.name === 'pdfjs',
+  )
+  if (!entryChunk) throw new Error(`[pdfjs-serverless] The bundle has no \`pdfjs\` entry chunk.`)
+
+  return entryChunk
 }

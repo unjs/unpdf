@@ -10,6 +10,36 @@ describe('pdfjs resolution', () => {
     expect(version).toBe(installedPDFJSVersion)
   })
 
+  it('leaves the viewer layers and their helpers out of the bundled build', async () => {
+    const pdfjs = await getResolvedPDFJS()
+    const viewerNames = [
+      'AnnotationEditorLayer',
+      'AnnotationEditorUIManager',
+      'AnnotationLayer',
+      'ColorPicker',
+      'DOMSVGFactory',
+      'DrawLayer',
+      'SignatureExtractor',
+      'TextLayer',
+      'TextLayerImages',
+      'TouchManager',
+      'XfaLayer',
+      'renderRichText',
+      'setLayerDimensions',
+    ]
+
+    expect(viewerNames.filter((name) => name in pdfjs)).toEqual([])
+  })
+
+  // The node project shares globals across files, where the legacy `pdfjs-dist`
+  // build sets a `pdfjsLib` of its own.
+  it.runIf(isWorkerd)('mirrors every export on the pdfjsLib global', async () => {
+    const pdfjs = await getResolvedPDFJS()
+    const pdfjsLib = (globalThis as { pdfjsLib?: object }).pdfjsLib ?? {}
+
+    expect(pdfjsLib).toEqual({ ...pdfjs })
+  })
+
   it('defers loading a defined PDF.js module until first use', async () => {
     // @ts-expect-error: Dynamic import from package build.
     const loader = vi.fn(() => import('../dist/pdfjs'))

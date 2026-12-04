@@ -2,6 +2,7 @@ import type { RolldownOptions } from 'rolldown'
 import { defineConfig } from 'rolldown'
 import {
   assertRuntimePatchesFirst,
+  dropViewer,
   patchPDFJSSource,
   pdfjsTypes,
   routeToPonyfills,
@@ -44,7 +45,13 @@ const config: RolldownOptions = defineConfig({
       },
     },
   },
-  plugins: [patchPDFJSSource(), routeToPonyfills(), assertRuntimePatchesFirst(), pdfjsTypes()],
+  plugins: [
+    patchPDFJSSource(),
+    dropViewer(),
+    routeToPonyfills(),
+    assertRuntimePatchesFirst(),
+    pdfjsTypes(),
+  ],
 })
 
 export default config
