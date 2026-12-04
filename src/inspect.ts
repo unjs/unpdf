@@ -1,6 +1,5 @@
-import type { DocumentInitParameters, PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api'
-import type { OptionalContentConfig } from 'pdfjs-dist/types/src/display/optional_content_config'
-import type * as PDFJS from 'pdfjs-dist/types/src/pdf'
+import type { DocumentInitParameters, OptionalContentConfig, PDFDocumentProxy } from 'unpdf/pdfjs'
+import type * as PDFJS from 'unpdf/pdfjs'
 import type { Bounds } from './_internal/operator-list'
 import { getUnitSquareBounds, walkOperatorList } from './_internal/operator-list'
 import { registerImageDecoders } from './image-decoders'

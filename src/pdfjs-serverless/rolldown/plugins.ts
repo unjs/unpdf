@@ -1,5 +1,4 @@
 import type { OutputBundle, OutputChunk, Plugin } from 'rolldown'
-import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { viewerExports } from '../viewer-exports'
 
@@ -256,33 +255,6 @@ export function assertRuntimePatchesFirst(): Plugin {
           )
         }
       }
-    },
-  }
-}
-
-export function pdfjsTypes(): Plugin {
-  return {
-    name: 'pdfjs-serverless:types',
-    async generateBundle(_options, bundle) {
-      const declarations = await this.resolve('pdfjs-dist/types/src/pdf.d.ts')
-      if (!declarations)
-        throw new Error(`[pdfjs-serverless] The PDF.js declarations could not be resolved.`)
-
-      const typeNames = [
-        ...(await readFile(declarations.id, 'utf8')).matchAll(/^export type (\w+) =/gm),
-      ].map(([, name]) => name)
-
-      // The explicit `.js` extension keeps the declarations resolvable under
-      // `moduleResolution: "nodenext"`.
-      this.emitFile({
-        type: 'asset',
-        fileName: 'pdfjs.d.mts',
-        source: [
-          `export type { ${typeNames.join(', ')} } from './types/src/pdf.js'`,
-          `export { ${findEntryChunk(bundle).exports.join(', ')} } from './types/src/pdf.js'`,
-          '',
-        ].join('\n'),
-      })
     },
   }
 }

@@ -4,7 +4,6 @@ import {
   assertRuntimePatchesFirst,
   dropViewer,
   patchPDFJSSource,
-  pdfjsTypes,
   routeToPonyfills,
 } from './src/pdfjs-serverless/rolldown/plugins'
 
@@ -45,13 +44,7 @@ const config: RolldownOptions = defineConfig({
       },
     },
   },
-  plugins: [
-    patchPDFJSSource(),
-    dropViewer(),
-    routeToPonyfills(),
-    assertRuntimePatchesFirst(),
-    pdfjsTypes(),
-  ],
+  plugins: [patchPDFJSSource(), dropViewer(), routeToPonyfills(), assertRuntimePatchesFirst()],
 })
 
 export default config

@@ -1,4 +1,4 @@
-import type { DocumentInitParameters, PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api'
+import type { DocumentInitParameters, PDFDocumentProxy } from 'unpdf/pdfjs'
 import { withDocument } from './utils'
 
 export async function extractLinks(

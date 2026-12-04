@@ -4,6 +4,9 @@
     "moduleDetection": "force",
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "paths": {
+      "unpdf/pdfjs": ["./src/pdfjs-types.ts"]
+    },
     "resolveJsonModule": true,
     "types": ["node"],
     "noUncheckedIndexedAccess": true,

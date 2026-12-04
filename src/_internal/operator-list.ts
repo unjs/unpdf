@@ -1,6 +1,5 @@
-import type { PDFOperatorList } from 'pdfjs-dist/types/src/display/api'
-import type { OptionalContentConfig } from 'pdfjs-dist/types/src/display/optional_content_config'
-import type * as PDFJS from 'pdfjs-dist/types/src/pdf'
+import type { OptionalContentConfig, PDFOperatorList } from 'unpdf/pdfjs'
+import type * as PDFJS from 'unpdf/pdfjs'
 
 const IDENTITY_MATRIX: Matrix = [1, 0, 0, 1, 0, 0]
 

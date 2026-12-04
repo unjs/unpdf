@@ -1,5 +1,8 @@
+import type * as PDFJS from 'pdfjs-dist/types/src/pdf'
+import type * as ServerlessPDFJS from 'unpdf/pdfjs'
+import type { ViewerExport } from '../src/pdfjs-serverless/viewer-exports'
 import { version as installedPDFJSVersion } from 'pdfjs-dist/package.json'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { definePDFJSModule, getDocumentProxy, getResolvedPDFJS } from '../src/index'
 import { getPDF, isWorkerd } from './utils'
 
@@ -192,3 +195,14 @@ function withSecondID(pdf: Uint8Array, hexID: string): Uint8Array {
   copy.set(new TextEncoder().encode(hexID), idStart + 1)
   return copy
 }
+
+describe('unpdf/pdfjs', () => {
+  it('declares every PDF.js export but the viewer layers', () => {
+    type ServerlessExport = keyof typeof ServerlessPDFJS
+
+    expectTypeOf<
+      Exclude<keyof typeof PDFJS, ServerlessExport | ViewerExport>
+    >().toEqualTypeOf<never>()
+    expectTypeOf<Extract<ServerlessExport, ViewerExport>>().toEqualTypeOf<never>()
+  })
+})
