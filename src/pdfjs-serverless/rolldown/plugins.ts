@@ -122,7 +122,10 @@ export function patchPDFJSSource(): Plugin {
 
       return hasChanged ? { code: patched, map: null } : null
     },
-    buildEnd() {
+    // Throwing after an earlier error would replace it.
+    buildEnd(error) {
+      if (error) return
+
       const missedAnchors = [...hitCounts]
         .filter(([, count]) => count === 0)
         .map(([anchor]) => anchor)
