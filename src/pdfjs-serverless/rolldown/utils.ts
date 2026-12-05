@@ -1,8 +1,8 @@
 import type { InputOptions } from 'rolldown'
 
-export function createDirTest(dir: string): (id: string) => boolean {
-  const prefix = `${toPosixPath(dir)}/`
-  return (id) => toPosixPath(id).startsWith(prefix)
+export function createDirPattern(dir: string): RegExp {
+  // Hook filters test ids with forward slashes.
+  return new RegExp(`^${RegExp.escape(toPosixPath(dir))}/`)
 }
 
 export function toPosixPath(path: string): string {

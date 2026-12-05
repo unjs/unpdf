@@ -7,14 +7,14 @@ type BuildEnd = (this: unknown, error?: Error) => void
 describe.skipIf(isWorkerd)('patchPDFJSSource', () => {
   it('reports unmatched anchors after a build that saw no PDF.js source', async () => {
     const { patchPDFJSSource } = await import('../src/pdfjs-serverless/rolldown/plugins')
-    const buildEnd = patchPDFJSSource().buildEnd as BuildEnd
+    const buildEnd = patchPDFJSSource('/pdfjs').buildEnd as BuildEnd
 
     expect(() => buildEnd.call({})).toThrow(/never matched/)
   })
 
   it('leaves an earlier build error to surface', async () => {
     const { patchPDFJSSource } = await import('../src/pdfjs-serverless/rolldown/plugins')
-    const buildEnd = patchPDFJSSource().buildEnd as BuildEnd
+    const buildEnd = patchPDFJSSource('/pdfjs').buildEnd as BuildEnd
 
     expect(() => buildEnd.call({}, new Error('Build failed'))).not.toThrow()
   })

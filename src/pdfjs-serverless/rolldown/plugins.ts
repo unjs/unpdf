@@ -1,7 +1,7 @@
 import type { OutputBundle, OutputChunk, Plugin } from 'rolldown'
 import { fileURLToPath } from 'node:url'
 import { viewerExports } from '../viewer-exports'
-import { createDirTest, toPosixPath, withInjections } from './utils'
+import { createDirPattern, toPosixPath, withInjections } from './utils'
 
 // Anchors match verbatim, so multi-line anchors carry the exact indentation of
 // the PDF.js source.
@@ -78,7 +78,7 @@ const UNROUTED_BUILTIN_PATTERN = new RegExp(
  * PDF.js source drifted, so the build fails loudly instead of silently
  * shipping an unpatched bundle, as it does on a leftover `import.meta.url`.
  */
-export function patchPDFJSSource(): Plugin {
+export function patchPDFJSSource(pdfjsDir: string): Plugin {
   const hitCounts = new Map<string, number>(Object.keys(patches).map((anchor) => [anchor, 0]))
 
   return {
@@ -88,20 +88,20 @@ export function patchPDFJSSource(): Plugin {
         unpdfLoadImageDecoder: [imageDecoderPath, 'loadImageDecoder'],
       })
     },
-    transform(code) {
-      let patched = code
-      let hasChanged = false
+    transform: {
+      filter: { id: createDirPattern(pdfjsDir), code: Object.keys(patches) },
+      handler(code) {
+        let patched = code
+        for (const [anchor, replacement] of Object.entries(patches)) {
+          const occurrences = code.split(anchor).length - 1
+          if (occurrences === 0) continue
 
-      for (const [anchor, replacement] of Object.entries(patches)) {
-        const occurrences = code.split(anchor).length - 1
-        if (occurrences === 0) continue
+          hitCounts.set(anchor, hitCounts.get(anchor)! + occurrences)
+          patched = patched.replaceAll(anchor, replacement)
+        }
 
-        hitCounts.set(anchor, hitCounts.get(anchor)! + occurrences)
-        patched = patched.replaceAll(anchor, replacement)
-        hasChanged = true
-      }
-
-      return hasChanged ? { code: patched, map: null } : null
+        return { code: patched, map: null }
+      },
     },
     // Throwing after an earlier error would replace it.
     buildEnd(error) {
@@ -161,30 +161,30 @@ export function routeToPonyfills(): Plugin {
 }
 
 export function dropViewer(pdfjsSourceDir: string): Plugin {
-  const isPDFJSSource = createDirTest(pdfjsSourceDir)
   const entryPath = `${toPosixPath(pdfjsSourceDir)}/pdf.js`
   const hitCounts = new Map(viewerEdits.map(([pattern]) => [pattern, 0]))
   let hasDroppedViewer = false
 
   return {
     name: 'pdfjs-serverless:drop-viewer',
-    transform(code, id) {
-      if (!isPDFJSSource(id)) return null
+    transform: {
+      filter: { id: createDirPattern(pdfjsSourceDir) },
+      handler(code, id) {
+        let patched = code
+        if (toPosixPath(id) === entryPath) {
+          patched = withoutViewerNames(patched)
+          hasDroppedViewer = true
+        }
+        for (const [pattern, replacement] of viewerEdits) {
+          const nextPatched = patched.replace(pattern, replacement)
+          if (nextPatched === patched) continue
 
-      let patched = code
-      if (toPosixPath(id) === entryPath) {
-        patched = withoutViewerNames(patched)
-        hasDroppedViewer = true
-      }
-      for (const [pattern, replacement] of viewerEdits) {
-        const nextPatched = patched.replace(pattern, replacement)
-        if (nextPatched === patched) continue
+          hitCounts.set(pattern, hitCounts.get(pattern)! + 1)
+          patched = nextPatched
+        }
 
-        hitCounts.set(pattern, hitCounts.get(pattern)! + 1)
-        patched = nextPatched
-      }
-
-      return patched === code ? null : { code: patched, map: null }
+        return patched === code ? null : { code: patched, map: null }
+      },
     },
     // Throwing after an earlier error would replace it.
     buildEnd(error) {
@@ -236,7 +236,8 @@ export function assertRuntimePatchesFirst(pdfjsSourceDir: string): Plugin {
       const moduleIds = collectStaticChunks(findEntryChunk(bundle), bundle)
         .flatMap((chunk) => chunk.moduleIds)
         .map(toPosixPath)
-      const firstPDFJSIndex = moduleIds.findIndex(createDirTest(pdfjsSourceDir))
+      const pdfjsSourcePattern = createDirPattern(pdfjsSourceDir)
+      const firstPDFJSIndex = moduleIds.findIndex((id) => pdfjsSourcePattern.test(id))
 
       for (const filename of runtimePatches) {
         const index = moduleIds.findIndex((id) => id.endsWith(`/pdfjs-serverless/${filename}`))

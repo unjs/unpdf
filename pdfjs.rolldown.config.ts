@@ -103,7 +103,7 @@ const config: RolldownOptions = defineConfig({
       },
       rawImportModule: join(serverlessDir, 'raw-import.mjs'),
     }),
-    patchPDFJSSource(),
+    patchPDFJSSource(pdfjsDir),
     dropViewer(pdfjsSourceDir),
     routeToPonyfills(),
     assertRuntimePatchesFirst(pdfjsSourceDir),
