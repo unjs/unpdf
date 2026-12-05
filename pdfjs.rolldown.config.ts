@@ -41,11 +41,9 @@ const config: RolldownOptions = defineConfig({
     if (log.code === 'UNRESOLVED_IMPORT') defaultHandler('error', log)
     else defaultHandler(level, log)
   },
-  // The mock and polyfill modules and the worker are imported only for their side
-  // effects, which unpdf's root `"sideEffects": false` drops – the worker's only
-  // without PDF.js' own `package.json`. Only an explicit rule outranks the
-  // manifest – a blanket `moduleSideEffects: true` does not – and the first
-  // matching rule wins.
+  // The mock and polyfill modules are imported only for their side effects, which
+  // unpdf's root `"sideEffects": false` would drop. Only an explicit rule
+  // outranks the manifest – a blanket `moduleSideEffects: true` does not.
   treeshake: {
     moduleSideEffects: [
       { test: /[\\/]src[\\/]pdfjs-serverless[\\/]/, sideEffects: true },
@@ -53,7 +51,6 @@ const config: RolldownOptions = defineConfig({
       // static fields as side effects, which would keep the editors after
       // `dropViewer` removed their exports.
       { test: /[\\/]src[\\/]display[\\/]editor[\\/]/, sideEffects: false },
-      { test: /[\\/]vendor[\\/]pdf\.js[\\/]/, sideEffects: true },
     ],
   },
   moduleTypes: {
