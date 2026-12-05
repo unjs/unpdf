@@ -234,7 +234,7 @@ In Node.js, import the legacy build as shown. The default `pdfjs-dist` entry tar
 
 Heart and soul of this package is the [`pdfjs.rolldown.config.ts`](./pdfjs.rolldown.config.ts) file. It uses [Rolldown](https://rolldown.rs/) to bundle PDF.js for serverless environments. The key techniques:
 
-- **Build seams** that PDF.js keeps for its own targets point at unpdf's modules: its Node.js utilities hand PDF.js the `@napi-rs/canvas` module passed as `canvasImport`, and its binary data factory and raw import load the bundled image decoders.
+- **Build seams** that PDF.js keeps for its own builds point at unpdf's modules: rendering creates its intermediate canvases with the `@napi-rs/canvas` module passed as `canvasImport`, and the image decoders load from the bundle.
 - **Source patches** cover what PDF.js has no seam for, such as the worker fetching a WASM decoder itself, or retrying a decoder once `registerImageDecoders` has run.
 - **Worker inlining** embeds the PDF.js worker directly into the main bundle, since serverless runtimes cannot load separate worker files.
 - **Viewer removal** leaves out the text, annotation, XFA, drawing, and editor layers PDF.js offers viewers, plus the helpers that only feed them, since the layers build DOM elements serverless runtimes lack. Build a viewer on `pdfjs-dist` instead.
