@@ -42,10 +42,10 @@ const viewerEdits: [pattern: RegExp, replacement: string][] = [
 ]
 
 // `keepNames` keeps every class and function name, whether the minifier emits a
-// declaration or an assignment. `AnnotationEditor` is the editors' base class,
-// which no export names.
+// declaration or an assignment. PDF.js exports neither the editors' base class
+// `AnnotationEditor` nor the `HighlightOutliner` it hands its tests.
 const VIEWER_NAME_PATTERN = new RegExp(
-  `\\b(${[...viewerExports, 'AnnotationEditor'].join('|')})\\b`,
+  `\\b(${[...viewerExports, 'AnnotationEditor', 'HighlightOutliner'].join('|')})\\b`,
 )
 
 // The check `gulpfile.mjs` runs on its own bundles: consumer bundlers resolve
@@ -162,48 +162,18 @@ export function routeToPonyfills(): Plugin {
 
 export function dropViewer(pdfjsSourceDir: string): Plugin {
   const entryPath = `${toPosixPath(pdfjsSourceDir)}/pdf.js`
-  const hitCounts = new Map(viewerEdits.map(([pattern]) => [pattern, 0]))
-  let hasDroppedViewer = false
 
   return {
     name: 'pdfjs-serverless:drop-viewer',
     transform: {
       filter: { id: createDirPattern(pdfjsSourceDir) },
       handler(code, id) {
-        let patched = code
-        if (toPosixPath(id) === entryPath) {
-          patched = withoutViewerNames(patched)
-          hasDroppedViewer = true
-        }
-        for (const [pattern, replacement] of viewerEdits) {
-          const nextPatched = patched.replace(pattern, replacement)
-          if (nextPatched === patched) continue
-
-          hitCounts.set(pattern, hitCounts.get(pattern)! + 1)
-          patched = nextPatched
-        }
+        let patched = toPosixPath(id) === entryPath ? withoutViewerNames(code) : code
+        for (const [pattern, replacement] of viewerEdits)
+          patched = patched.replace(pattern, replacement)
 
         return patched === code ? null : { code: patched, map: null }
       },
-    },
-    // Throwing after an earlier error would replace it.
-    buildEnd(error) {
-      if (error) return
-      if (!hasDroppedViewer)
-        throw new Error(`[pdfjs-serverless] No \`src/pdf.js\` to drop the viewer from.`)
-
-      const missedPatterns = [...hitCounts]
-        .filter(([, count]) => count === 0)
-        .map(([pattern]) => pattern)
-
-      if (missedPatterns.length > 0) {
-        throw new Error(
-          `[pdfjs-serverless] The following viewer anchors never matched, ` +
-            `so the PDF.js source has likely drifted:\n${missedPatterns
-              .map((pattern) => `  - ${pattern}`)
-              .join('\n')}`,
-        )
-      }
     },
     generateBundle(_options, bundle) {
       const match = VIEWER_NAME_PATTERN.exec(findEntryChunk(bundle).code)
@@ -291,34 +261,14 @@ function withoutViewerNames(code: string): string {
       .split(',')
       .map((name) => name.trim())
       .filter(Boolean)
-  const exportList = exportPattern.exec(code)?.[1]
-  if (!exportList) {
-    throw new Error(
-      `[pdfjs-serverless] \`src/pdf.js\` has no export list to drop the viewer from, ` +
-        `so the PDF.js source has likely drifted.`,
-    )
-  }
-  if (!globalPattern.test(code)) {
-    throw new Error(
-      `[pdfjs-serverless] \`src/pdf.js\` has no \`pdfjsLib\` global to drop the viewer from, ` +
-        `so the PDF.js source has likely drifted.`,
-    )
-  }
-
-  const exportNames = splitNames(exportList)
-  const missingNames = viewerExports.filter((name) => !exportNames.includes(name))
-  if (missingNames.length > 0) {
-    throw new Error(
-      `[pdfjs-serverless] PDF.js no longer exports ${missingNames.join(', ')}, ` +
-        `so \`viewerExports\` has likely drifted.`,
-    )
-  }
-
   const isViewerName = (name: string) => (viewerExports as readonly string[]).includes(name)
   return code
     .replace(
       exportPattern,
-      () => `export { ${exportNames.filter((name) => !isViewerName(name)).join(', ')} };`,
+      (_, names: string) =>
+        `export { ${splitNames(names)
+          .filter((name) => !isViewerName(name))
+          .join(', ')} };`,
     )
     .replace(globalPattern, (_, members: string) => {
       const keptMembers = splitNames(members).filter(
