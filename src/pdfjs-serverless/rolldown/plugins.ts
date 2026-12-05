@@ -91,16 +91,16 @@ export function patchPDFJSSource(pdfjsDir: string): Plugin {
     transform: {
       filter: { id: createDirPattern(pdfjsDir), code: Object.keys(patches) },
       handler(code) {
-        let patched = code
+        let patchedCode = code
         for (const [anchor, replacement] of Object.entries(patches)) {
           const occurrences = code.split(anchor).length - 1
           if (occurrences === 0) continue
 
           hitCounts.set(anchor, hitCounts.get(anchor)! + occurrences)
-          patched = patched.replaceAll(anchor, replacement)
+          patchedCode = patchedCode.replaceAll(anchor, replacement)
         }
 
-        return { code: patched, map: null }
+        return { code: patchedCode, map: null }
       },
     },
     // Throwing after an earlier error would replace it.
@@ -168,11 +168,11 @@ export function dropViewer(pdfjsSourceDir: string): Plugin {
     transform: {
       filter: { id: createDirPattern(pdfjsSourceDir) },
       handler(code, id) {
-        let patched = toPosixPath(id) === entryPath ? withoutViewerNames(code) : code
+        let patchedCode = toPosixPath(id) === entryPath ? withoutViewerNames(code) : code
         for (const [pattern, replacement] of viewerEdits)
-          patched = patched.replace(pattern, replacement)
+          patchedCode = patchedCode.replace(pattern, replacement)
 
-        return patched === code ? null : { code: patched, map: null }
+        return patchedCode === code ? null : { code: patchedCode, map: null }
       },
     },
     generateBundle(_options, bundle) {
