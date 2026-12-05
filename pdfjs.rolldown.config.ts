@@ -40,9 +40,9 @@ const config: RolldownOptions = defineConfig({
     else defaultHandler(level, log)
   },
   // The root `"sideEffects": false` applies to the sources read here too, which
-  // would drop the mock and polyfill modules whose only job is to mutate
-  // globals. Only an explicit rule outranks the manifest – a blanket
-  // `moduleSideEffects: true` does not.
+  // would drop the worker and the mock and polyfill modules, all imported only
+  // for their side effects. Only an explicit rule outranks the manifest – a
+  // blanket `moduleSideEffects: true` does not – and the first matching rule wins.
   treeshake: {
     moduleSideEffects: [
       { test: /[\\/]src[\\/]pdfjs-serverless[\\/]/, sideEffects: true },
@@ -50,6 +50,7 @@ const config: RolldownOptions = defineConfig({
       // static fields as side effects, which would keep the editors after
       // `dropViewer` removed their exports.
       { test: /[\\/]src[\\/]display[\\/]editor[\\/]/, sideEffects: false },
+      { test: /[\\/]vendor[\\/]pdf\.js[\\/]/, sideEffects: true },
     ],
   },
   moduleTypes: {
