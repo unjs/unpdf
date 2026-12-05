@@ -22,18 +22,18 @@ if (!isCheckoutCurrent) {
   git('remote', 'add', 'origin', 'https://github.com/mozilla/pdf.js.git')
 }
 // The bundle needs only the library sources and the decoders they import, which
-// spares the test PDFs that make up most of the repository. A current checkout
-// takes the list too, in case it changed.
+// spares the test PDFs that make up most of the repository. Cone mode adds the
+// root files, `LICENSE` among them. A current checkout takes the list too, in
+// case it changed.
 git(
   'sparse-checkout',
   'set',
-  '--no-cone',
-  '/src/',
-  '/external/brotli/',
-  '/external/jbig2/',
-  '/external/openjpeg/',
-  '/external/qcms/',
-  '/LICENSE',
+  '--cone',
+  'src',
+  'external/brotli',
+  'external/jbig2',
+  'external/openjpeg',
+  'external/qcms',
 )
 if (!isCheckoutCurrent) {
   git('fetch', '--quiet', '--depth=1', '--filter=blob:none', 'origin', 'tag', tag)

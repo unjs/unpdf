@@ -39,10 +39,11 @@ const config: RolldownOptions = defineConfig({
     if (log.code === 'UNRESOLVED_IMPORT') defaultHandler('error', log)
     else defaultHandler(level, log)
   },
-  // The root `"sideEffects": false` applies to the sources read here too, which
-  // would drop the worker and the mock and polyfill modules, all imported only
-  // for their side effects. Only an explicit rule outranks the manifest – a
-  // blanket `moduleSideEffects: true` does not – and the first matching rule wins.
+  // The mock and polyfill modules and the worker are imported only for their side
+  // effects, which unpdf's root `"sideEffects": false` drops – the worker's only
+  // without PDF.js' own `package.json`. Only an explicit rule outranks the
+  // manifest – a blanket `moduleSideEffects: true` does not – and the first
+  // matching rule wins.
   treeshake: {
     moduleSideEffects: [
       { test: /[\\/]src[\\/]pdfjs-serverless[\\/]/, sideEffects: true },
