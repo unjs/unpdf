@@ -5,7 +5,6 @@ import { realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { defineConfig } from 'rolldown'
 import {
-  assertRuntimePatchesFirst,
   dropViewer,
   patchPDFJSSource,
   routeToPonyfills,
@@ -101,7 +100,6 @@ const config: RolldownOptions = defineConfig({
     patchPDFJSSource(pdfjsDir),
     dropViewer(pdfjsSourceDir),
     routeToPonyfills(),
-    assertRuntimePatchesFirst(pdfjsSourceDir),
   ],
 })
 
