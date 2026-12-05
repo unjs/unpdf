@@ -1,6 +1,6 @@
 // @ts-check
 import { execFileSync } from 'node:child_process'
-import { readFileSync, rmSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 // The PDF.js release whose `pdfjs-dist` the repo installs, so that the bundle
@@ -17,6 +17,10 @@ const git = (/** @type {string[]} */ ...args) =>
 const isCheckoutCurrent = isCheckoutAtTag()
 
 if (!isCheckoutCurrent) {
+  if (existsSync(sourceDir))
+    console.info(
+      `Replacing the PDF.js checkout in vendor/pdf.js with ${tag}, discarding any local changes there.`,
+    )
   rmSync(sourceDir, { recursive: true, force: true })
   execFileSync('git', ['init', '--quiet', sourceDir])
   git('remote', 'add', 'origin', 'https://github.com/mozilla/pdf.js.git')

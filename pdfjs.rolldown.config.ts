@@ -1,7 +1,7 @@
 import type { RolldownOptions } from 'rolldown'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { realpathSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { defineConfig } from 'rolldown'
 import {
@@ -12,6 +12,8 @@ import {
 } from './src/pdfjs-serverless/rolldown/plugins'
 import { preprocessPDFJS } from './src/pdfjs-serverless/rolldown/preprocess'
 
+if (!existsSync('vendor/pdf.js/src'))
+  throw new Error('No PDF.js checkout in vendor/pdf.js – `pnpm run build:pdfjs` fetches it.')
 // Real path, since Rolldown identifies modules by it.
 const pdfjsDir = realpathSync('vendor/pdf.js')
 const pdfjsSourceDir = join(pdfjsDir, 'src')
