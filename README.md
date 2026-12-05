@@ -230,9 +230,9 @@ In Node.js, import the legacy build as shown. The default `pdfjs-dist` entry tar
 ## How It Works
 
 > [!NOTE]
-> The serverless PDF.js bundle is built from PDF.js v6.5.438. It requires the global `Iterator` constructor (Safari 18.4+); without it, importing the bundle throws.
+> The serverless PDF.js bundle is built from the source of PDF.js v6.5.438. It requires the global `Iterator` constructor (Safari 18.4+); without it, importing the bundle throws.
 
-Heart and soul of this package is the [`pdfjs.rolldown.config.ts`](./pdfjs.rolldown.config.ts) file. It uses [Rolldown](https://rolldown.rs/) to bundle PDF.js for serverless environments, straight from the source of its PDF.js release tag. The key techniques:
+Heart and soul of this package is the [`pdfjs.rolldown.config.ts`](./pdfjs.rolldown.config.ts) file. It uses [Rolldown](https://rolldown.rs/) to bundle PDF.js for serverless environments. The key techniques:
 
 - **Build seams** that PDF.js keeps for its own targets point at unpdf's modules: its Node.js utilities hand PDF.js the `@napi-rs/canvas` module passed as `canvasImport`, and its binary data factory and raw import load the bundled image decoders.
 - **Source patches** cover what PDF.js has no seam for, such as the worker fetching a WASM decoder itself, or retrying a decoder once `registerImageDecoders` has run.
