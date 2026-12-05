@@ -61,7 +61,6 @@ const config: RolldownOptions = defineConfig({
     entryFileNames: '[name].mjs',
     chunkFileNames: 'pdfjs-[name].mjs',
     format: 'esm',
-    exports: 'auto',
     sourcemap: false,
     // PDF.js reads function and class names at runtime.
     minify: {
