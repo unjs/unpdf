@@ -1,9 +1,4 @@
-import type {
-  DocumentInitParameters,
-  PDFDocumentProxy,
-  TextItem,
-  TextStyle,
-} from 'pdfjs-dist/types/src/display/api'
+import type { DocumentInitParameters, PDFDocumentProxy, TextItem, TextStyle } from 'unpdf/pdfjs'
 import { withDocument } from './utils'
 
 export interface StructuredTextItem {

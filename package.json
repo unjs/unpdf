@@ -48,8 +48,8 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsdown && node scripts/post-build.mjs",
-    "build:pdfjs": "rolldown --config pdfjs.rolldown.config.ts && cp -R node_modules/pdfjs-dist/types dist && mkdir -p dist/licenses && cp node_modules/pdfjs-dist/LICENSE dist/licenses/LICENSE_PDFJS && cp node_modules/pdfjs-dist/wasm/LICENSE_*JBIG2 node_modules/pdfjs-dist/wasm/LICENSE_*OPENJPEG dist/licenses",
+    "build": "tsdown",
+    "build:pdfjs": "node scripts/fetch-pdfjs-source.ts && rolldown --config pdfjs.rolldown.config.ts && mkdir -p dist/licenses && cp vendor/pdf.js/LICENSE dist/licenses/LICENSE_PDFJS && cp vendor/pdf.js/external/*/LICENSE_* dist/licenses",
     "dev": "tsdown --watch",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -84,7 +84,6 @@
     "oxfmt": "^0.80.0",
     "pdfjs-dist": "~6.5.438",
     "rolldown": "^1.3.2",
-    "tinyglobby": "^0.2.17",
     "tsdown": "^0.23.7",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0"

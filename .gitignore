@@ -3,3 +3,4 @@ dist
 node_modules
 examples/**/build
 .DS_Store
+vendor

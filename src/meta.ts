@@ -1,5 +1,4 @@
-import type { DocumentInitParameters, PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api'
-import type { Metadata as PDFMetadata } from 'pdfjs-dist/types/src/display/metadata'
+import type { DocumentInitParameters, PDFDocumentProxy, Metadata as PDFMetadata } from 'unpdf/pdfjs'
 import { getResolvedPDFJS, withDocument } from './utils'
 
 const XMP_DATE_PROPERTIES = [

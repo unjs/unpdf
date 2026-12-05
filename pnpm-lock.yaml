@@ -196,9 +196,6 @@ importers:
       rolldown:
         specifier: ^1.3.2
         version: 1.3.2
-      tinyglobby:
-        specifier: ^0.2.17
-        version: 0.2.17
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(@arethetypeswrong/core@0.18.5)(typescript@6.0.3)

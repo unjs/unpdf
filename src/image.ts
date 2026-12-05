@@ -1,9 +1,5 @@
-import type {
-  DocumentInitParameters,
-  PDFDocumentProxy,
-  PDFPageProxy,
-} from 'pdfjs-dist/types/src/display/api'
-import type * as PDFJS from 'pdfjs-dist/types/src/pdf'
+import type { DocumentInitParameters, PDFDocumentProxy, PDFPageProxy } from 'unpdf/pdfjs'
+import type * as PDFJS from 'unpdf/pdfjs'
 import type { PDFCanvasFactory } from './_internal/canvas'
 import type { Bounds } from './_internal/operator-list'
 import { injectCanvasConstructors, resolveCanvasModule } from './_internal/canvas'

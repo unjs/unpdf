@@ -1,3 +1,4 @@
+import type { PDFPageProxy } from 'unpdf/pdfjs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   definePDFJSModule,
@@ -53,19 +54,40 @@ describe('image decoders', () => {
     const pdf = await getDocumentProxy(await getPDF('image-decoders.pdf'))
     const page = await pdf.getPage(1)
     await page.getOperatorList()
-    const images = await Promise.all(
-      ['img_p0_1', 'img_p0_2'].map(
-        (name) => new Promise<{ width: number }>((resolve) => page.objs.get(name, resolve)),
-      ),
-    )
+    const imageWidths = await getImageWidths(page)
     await pdf.loadingTask.destroy()
 
     expect((globalThis as Record<PropertyKey, unknown>)[LOAD_IMAGE_DECODER_KEY]).toBeTypeOf(
       'function',
     )
     expect(consoleWarnSpy).not.toHaveBeenCalled()
-    expect(images.map(({ width }) => width)).toEqual([16, 2])
+    expect(imageWidths).toEqual([16, 2])
   })
+
+  // Node.js keeps the WASM bytes an earlier test loaded, see above.
+  it.runIf(isWorkerd)(
+    'registerImageDecoders receives the WASM requests of the worker and decodes the images',
+    async () => {
+      registerImageDecoders()
+      const registeredLoader = (globalThis as Record<PropertyKey, unknown>)[
+        LOAD_IMAGE_DECODER_KEY
+      ] as (fileName: string) => Promise<unknown>
+      const loadImageDecoder = vi.fn(registeredLoader)
+      vi.stubGlobal(LOAD_IMAGE_DECODER_KEY, loadImageDecoder)
+
+      const pdf = await getDocumentProxy(await getPDF('image-decoders.pdf'), {
+        useWasm: true,
+        useWorkerFetch: true,
+      })
+      const page = await pdf.getPage(1)
+      await page.getOperatorList()
+      const imageWidths = await getImageWidths(page)
+      await pdf.loadingTask.destroy()
+
+      expect(loadImageDecoder).toHaveBeenCalledWith('jbig2.wasm')
+      expect(imageWidths).toEqual([16, 2])
+    },
+  )
 
   it('extractText leaves unpdf.loadImageDecoder unset', async () => {
     await extractText(await getPDF())
@@ -109,3 +131,13 @@ describe('image decoders', () => {
     },
   )
 })
+
+// A failed decode resolves to `null`.
+async function getImageWidths(page: PDFPageProxy) {
+  const images = await Promise.all(
+    ['img_p0_1', 'img_p0_2'].map(
+      (name) => new Promise<{ width: number } | null>((resolve) => page.objs.get(name, resolve)),
+    ),
+  )
+  return images.map((image) => image?.width)
+}
