@@ -9,7 +9,6 @@ export function toPosixPath(path: string): string {
   return path.replaceAll('\\', '/')
 }
 
-/** Adds `transform.inject` entries to the input options an `options` hook receives. */
 export function withInjections(
   inputOptions: InputOptions,
   injections: Record<string, [string, string]>,
