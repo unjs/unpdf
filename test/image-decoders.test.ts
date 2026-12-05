@@ -69,7 +69,7 @@ describe('image decoders', () => {
 
   // Node.js keeps the WASM bytes an earlier test loaded, see above.
   it.runIf(isWorkerd)(
-    'registerImageDecoders serves the WASM decoders the worker fetches itself',
+    'registerImageDecoders receives the WASM requests of the worker and decodes the images',
     async () => {
       registerImageDecoders()
       const registeredLoader = (globalThis as Record<PropertyKey, unknown>)[
@@ -82,10 +82,17 @@ describe('image decoders', () => {
         useWasm: true,
         useWorkerFetch: true,
       })
-      await (await pdf.getPage(1)).getOperatorList()
+      const page = await pdf.getPage(1)
+      await page.getOperatorList()
+      const images = await Promise.all(
+        ['img_p0_1', 'img_p0_2'].map(
+          (name) => new Promise<{ width: number }>((resolve) => page.objs.get(name, resolve)),
+        ),
+      )
       await pdf.loadingTask.destroy()
 
       expect(loadImageDecoder).toHaveBeenCalledWith('jbig2.wasm')
+      expect(images.map(({ width }) => width)).toEqual([16, 2])
     },
   )
 
