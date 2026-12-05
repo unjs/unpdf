@@ -49,7 +49,7 @@
   ],
   "scripts": {
     "build": "tsdown",
-    "build:pdfjs": "node scripts/fetch-pdfjs-source.mjs && rolldown --config pdfjs.rolldown.config.ts && mkdir -p dist/licenses && cp vendor/pdf.js/LICENSE dist/licenses/LICENSE_PDFJS && cp vendor/pdf.js/external/jbig2/LICENSE_* vendor/pdf.js/external/openjpeg/LICENSE_* dist/licenses",
+    "build:pdfjs": "node scripts/fetch-pdfjs-source.mjs && rolldown --config pdfjs.rolldown.config.ts && mkdir -p dist/licenses && cp vendor/pdf.js/LICENSE dist/licenses/LICENSE_PDFJS && cp vendor/pdf.js/external/*/LICENSE_* dist/licenses",
     "dev": "tsdown --watch",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
