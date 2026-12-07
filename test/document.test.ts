@@ -43,6 +43,17 @@ describe('document lifecycle', () => {
   })
 })
 
+describe('binary data', () => {
+  it('names the cause when a second call reuses it', async () => {
+    const data = await getPDF()
+    await extractText(data)
+
+    await expect(getMeta(data)).rejects.toThrow(
+      'PDF.js took ownership of this binary data in an earlier call.',
+    )
+  })
+})
+
 describe('getDocumentProxy', () => {
   it('opens a Buffer', async () => {
     const pdf = await getDocumentProxy(Buffer.from(await getPDF()))

@@ -41,6 +41,12 @@ export async function getDocumentProxy(
     parameters.data = new Uint8Array(buffer, byteOffset, byteLength)
   }
 
+  if (isDetached(parameters.data)) {
+    throw new Error(
+      'PDF.js took ownership of this binary data in an earlier call. Pass a copy, or run several methods on one document proxy from `getDocumentProxy`.',
+    )
+  }
+
   let nodeDefaults: Partial<DocumentInitParameters> = {}
   if (isNode) {
     try {
@@ -161,6 +167,11 @@ async function toDocumentParameters(source: DocumentSource): Promise<DocumentIni
   }
 
   return source
+}
+
+function isDetached(data: DocumentInitParameters['data']): boolean {
+  const buffer = ArrayBuffer.isView(data) ? data.buffer : data
+  return buffer instanceof ArrayBuffer && buffer.detached
 }
 
 async function loadPDFJS(loader?: () => Promise<any>): Promise<typeof PDFJS> {
