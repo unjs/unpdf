@@ -181,12 +181,7 @@ function isNodeProcess(nodeProcess: NodeProcess | undefined): boolean {
 
 async function toDocumentParameters(source: DocumentSource): Promise<DocumentInitParameters> {
   if (source instanceof URL) {
-    // The `fetch` of Node.js can't read a `file:` URL, and PDF.js can't read the
-    // response streams of workerd.
-    if (source.protocol === 'file:') {
-      return { url: source }
-    }
-
+    // PDF.js can't read the response streams of workerd.
     const response = await fetch(source)
     if (!response.ok) {
       throw new Error(

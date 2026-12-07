@@ -54,7 +54,7 @@ const uploaded = await extractText(file)
 const decrypted = await extractText({ data: buffer, password: 'secret' })
 ```
 
-A string is binary data, so wrap a URL in `new URL()`. A response with an error status rejects. In Node.js, a `file:` URL is read from disk instead of fetched. The parameters are those of [PDF.js' `getDocument`](https://mozilla.github.io/pdf.js/api/draft/module-pdfjsLib.html#~DocumentInitParameters), such as `verbosity: 0` to silence the warnings PDF.js logs. A missing or wrong password rejects with an error named `PasswordException`. With `{ url }`, PDF.js loads the document itself: in ranges where the server supports them, and with `httpHeaders`, which a `URL` does not take. That fails in Cloudflare Workers, so pass a `URL` there.
+A string is binary data, so wrap a URL in `new URL()`. A response with an error status rejects. The parameters are those of [PDF.js' `getDocument`](https://mozilla.github.io/pdf.js/api/draft/module-pdfjsLib.html#~DocumentInitParameters), such as `verbosity: 0` to silence the warnings PDF.js logs. A missing or wrong password rejects with an error named `PasswordException`. With `{ url }`, PDF.js loads the document itself: in ranges where the server supports them, and with `httpHeaders`, which a `URL` does not take. That fails in Cloudflare Workers, so pass a `URL` there.
 
 ### Extract Images as PNG
 

@@ -140,11 +140,18 @@ describe('document sources', () => {
     }
   })
 
-  // workerd has no file system holding the fixture.
-  it.skipIf(isWorkerd)('reads a `file:` URL', async () => {
-    const { text } = await extractText(new URL('./fixtures/sample.pdf', import.meta.url))
+  it('fetches a `file:` URL instead of reading it from disk', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response((await getPDF()).buffer as ArrayBuffer))
 
-    expect(text).toEqual(['Dummy PDF file'])
+    try {
+      await extractText(new URL('file:///sample.pdf'))
+
+      expect(String(fetchSpy.mock.calls[0]![0])).toBe('file:///sample.pdf')
+    } finally {
+      fetchSpy.mockRestore()
+    }
   })
 
   it('fetches a `data:` URL', async () => {
