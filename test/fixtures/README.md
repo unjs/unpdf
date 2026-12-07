@@ -9,7 +9,7 @@ PDF files have been added to the repository for testing purposes. These files ar
 
 **Handcrafted**: minimal PDFs written by [`generate-fixtures.ts`](../../scripts/generate-fixtures.ts) – regenerate them with `node scripts/generate-fixtures.ts`.
 
-- `document.pdf`: two pages of non-embedded `Helvetica` text with runs of spaces; three link annotations with distinct URI actions and one internal link to the first page; `/Info` and XMP dates
+- `document.pdf`: two pages of non-embedded `Helvetica` text with runs of spaces; three link annotations with distinct URI actions; on the second page, links to the first page by reference and by page index, and three links that lead nowhere – to a page index past the last page, to the page tree, and to a script; `/Info` and XMP dates
 - `encrypted.pdf`: one page with the text `Top secret`, encrypted with 40-bit RC4 under the user password `secret`
 - `hidden-annotation.pdf`: an annotation of the unsupported subtype `/Unsupported` with the invisible flag (`/F 1`) and a visible square annotation
 - `tiling-pattern.pdf`: a 20×20 page filled with a colored tiling pattern whose 10×10 cell is red, so rendering it transforms the pattern with a full `DOMMatrix`

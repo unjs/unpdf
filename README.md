@@ -109,7 +109,7 @@ const scannedPageNumbers = pages
 PDF.js does not execute scripts embedded in PDFs, but resource limits are your job:
 
 - **Image decoding:** `maxImageSize` is unlimited by default – pass e.g. `getDocumentProxy(data, { maxImageSize: 16_777_216 })` (~16 MP) so a single declared image cannot allocate gigabytes.
-- **Page fan-out:** `extractText`, `extractTextItems`, `extractLinks`, and `inspectPages` process all pages in one call – cap them with `pages`, e.g. `pages: Array.from({ length: 50 }, (_, index) => index + 1)` for the first 50.
+- **Page fan-out:** `extractText`, `extractTextItems`, `extractLinks`, `extractLinkItems`, and `inspectPages` process all pages in one call – cap them with `pages`, e.g. `pages: Array.from({ length: 50 }, (_, index) => index + 1)` for the first 50.
 - **Timeouts:** with the serverless build, parsing runs on your event loop (no worker) – race extraction calls against a timeout.
 
 ## API
@@ -158,6 +158,17 @@ function extractLinks(
   source,
   options?: { pages?: number[] },
 ): Promise<{ totalPages: number; links: string[][] }>
+```
+
+### `extractLinkItems`
+
+Extracts the links of every page with their target and position: `url` for an external link, `targetPageNumber` for a link within the document, and `bounds` in PDF space.
+
+```ts
+function extractLinkItems(
+  source,
+  options?: { pages?: number[] },
+): Promise<{ totalPages: number; links: LinkItem[][] }>
 ```
 
 ### `extractImages`

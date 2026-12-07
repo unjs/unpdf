@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractLinks, extractTextItems, inspectPages } from '../src/index'
+import { extractLinkItems, extractLinks, extractTextItems, inspectPages } from '../src/index'
 import { getPDF } from './utils'
 
 const secondPageResults = {
@@ -12,6 +12,12 @@ const secondPageResults = {
   extractLinks: async () => {
     const { links } = await extractLinks(await getPDF('document.pdf'), { pages: [2] })
     expect(links).toEqual([['https://unjs.io/']])
+  },
+  extractLinkItems: async () => {
+    const { links } = await extractLinkItems(await getPDF('document.pdf'), { pages: [2] })
+    expect(links.map((pageLinks) => pageLinks.map((link) => link.url))).toEqual([
+      ['https://unjs.io/', null, null],
+    ])
   },
   inspectPages: async () => {
     const { pages } = await inspectPages(await getPDF('document.pdf'), { pages: [2] })
