@@ -13,6 +13,16 @@ export type DocumentSource =
   | URL
   | DocumentInitParameters
 
+export interface PageSelection {
+  /**
+   * Numbers of the pages to process, counting from 1, in the order given.
+   * Numbers past the last page are skipped.
+   *
+   * @default Every page
+   */
+  pages?: number[]
+}
+
 /**
  * Whether PDF.js takes its Node.js code paths, by PDF.js' own rule: a
  * `process` object outside of NW.js and Electron renderers. It decides between
@@ -95,6 +105,18 @@ export async function withDocument<T>(
   } finally {
     if (pdf !== source) await pdf.loadingTask.destroy()
   }
+}
+
+export function resolvePageNumbers(pdf: PDFDocumentProxy, pages?: number[]): number[] {
+  if (!pages) return Array.from({ length: pdf.numPages }, (_, index) => index + 1)
+
+  for (const pageNumber of pages) {
+    if (!Number.isInteger(pageNumber) || pageNumber < 1) {
+      throw new Error(`Invalid page number ${pageNumber}. Must be an integer from 1.`)
+    }
+  }
+
+  return pages.filter((pageNumber) => pageNumber <= pdf.numPages)
 }
 
 /**

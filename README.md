@@ -40,7 +40,7 @@ const pdf = await getDocumentProxy(new Uint8Array(buffer))
 const { totalPages, text } = await extractText(pdf, { mergePages: true })
 ```
 
-Without `mergePages`, `text` holds one string per page. For coordinates and font sizes, e.g. to detect tables, use [`extractTextItems`](#extracttextitems).
+Without `mergePages`, `text` holds one string per page. `pages: [1, 2]` extracts only those pages. For coordinates and font sizes, e.g. to detect tables, use [`extractTextItems`](#extracttextitems).
 
 ### Open a URL, an Upload, or an Encrypted PDF
 
@@ -109,12 +109,12 @@ const scannedPageNumbers = pages
 PDF.js does not execute scripts embedded in PDFs, but resource limits are your job:
 
 - **Image decoding:** `maxImageSize` is unlimited by default – pass e.g. `getDocumentProxy(data, { maxImageSize: 16_777_216 })` (~16 MP) so a single declared image cannot allocate gigabytes.
-- **Page fan-out:** `extractText`, `extractTextItems`, `extractLinks`, and `inspectPages` process all pages in one call – check `pdf.numPages` against a limit first.
+- **Page fan-out:** `extractText`, `extractTextItems`, `extractLinks`, and `inspectPages` process all pages in one call – cap them with `pages`, e.g. `pages: Array.from({ length: 50 }, (_, index) => index + 1)` for the first 50.
 - **Timeouts:** with the serverless build, parsing runs on your event loop (no worker) – race extraction calls against a timeout.
 
 ## API
 
-`source` is a `DocumentSource` – binary PDF data, a `Blob`, a `URL`, or PDF.js document parameters – or a `PDFDocumentProxy` throughout. `pageNumber` counts from 1.
+`source` is a `DocumentSource` – binary PDF data, a `Blob`, a `URL`, or PDF.js document parameters – or a `PDFDocumentProxy` throughout. `pageNumber` counts from 1. `pages` selects pages by number, in the order given – a method returns one entry per selected page, and skips numbers past the last page.
 
 ### `getDocumentProxy`
 
@@ -134,7 +134,7 @@ Extracts the text of every page, or one string with `mergePages: true` – line 
 ```ts
 function extractText(
   source,
-  options?: { mergePages?: boolean },
+  options?: { mergePages?: boolean; pages?: number[] },
 ): Promise<{ totalPages: number; text: string | string[] }>
 ```
 
@@ -143,7 +143,10 @@ function extractText(
 Extracts positioned text items per page: `str`, `x` and `y` in PDF space (origin bottom-left), `width`, `height`, `fontSize`, `fontFamily`, `dir`, `hasEOL`.
 
 ```ts
-function extractTextItems(source): Promise<{ totalPages: number; items: StructuredTextItem[][] }>
+function extractTextItems(
+  source,
+  options?: { pages?: number[] },
+): Promise<{ totalPages: number; items: StructuredTextItem[][] }>
 ```
 
 ### `extractLinks`
@@ -151,7 +154,10 @@ function extractTextItems(source): Promise<{ totalPages: number; items: Structur
 Extracts the URLs of link annotations per page.
 
 ```ts
-function extractLinks(source): Promise<{ totalPages: number; links: string[][] }>
+function extractLinks(
+  source,
+  options?: { pages?: number[] },
+): Promise<{ totalPages: number; links: string[][] }>
 ```
 
 ### `extractImages`
@@ -191,7 +197,10 @@ function renderPageAsImage(
 Measures each page: `textLength`, `invisibleTextLength` (text drawn invisibly, as by OCR layers), `imageCount`, and `imageCoverage` (share of the page covered by images, from 0 to 1).
 
 ```ts
-function inspectPages(source): Promise<{ totalPages: number; pages: PageInspection[] }>
+function inspectPages(
+  source,
+  options?: { pages?: number[] },
+): Promise<{ totalPages: number; pages: PageInspection[] }>
 ```
 
 ### `getMeta`

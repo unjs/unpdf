@@ -1,10 +1,10 @@
 import type { OptionalContentConfig, PDFDocumentProxy } from 'unpdf/pdfjs'
 import type * as PDFJS from 'unpdf/pdfjs'
 import type { Bounds } from './_internal/operator-list'
-import type { DocumentSource } from './utils'
+import type { DocumentSource, PageSelection } from './utils'
 import { getUnitSquareBounds, walkOperatorList } from './_internal/operator-list'
 import { registerImageDecoders } from './image-decoders'
-import { getResolvedPDFJS, isPDFDocumentProxy, withDocument } from './utils'
+import { getResolvedPDFJS, isPDFDocumentProxy, resolvePageNumbers, withDocument } from './utils'
 
 const WHITESPACE_PATTERN = /\s/g
 
@@ -33,6 +33,7 @@ export interface PageInspection {
  */
 export async function inspectPages(
   source: DocumentSource | PDFDocumentProxy,
+  options: PageSelection = {},
 ): Promise<{ totalPages: number; pages: PageInspection[] }> {
   registerImageDecoders()
 
@@ -46,7 +47,7 @@ export async function inspectPages(
 
     // One page at a time, so the decoded images of a scan in a document opened
     // here never pile up.
-    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+    for (const pageNumber of resolvePageNumbers(pdf, options.pages)) {
       pages.push(await inspectPage(pdf, pageNumber, OPS, optionalContentConfig, shouldReleasePages))
     }
 

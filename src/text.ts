@@ -1,6 +1,6 @@
 import type { PDFDocumentProxy, TextItem, TextStyle } from 'unpdf/pdfjs'
-import type { DocumentSource } from './utils'
-import { withDocument } from './utils'
+import type { DocumentSource, PageSelection } from './utils'
+import { resolvePageNumbers, withDocument } from './utils'
 
 export interface StructuredTextItem {
   str: string
@@ -22,12 +22,13 @@ export interface StructuredTextItem {
 
 export async function extractTextItems(
   source: DocumentSource | PDFDocumentProxy,
+  options: PageSelection = {},
 ): Promise<{ totalPages: number; items: StructuredTextItem[][] }> {
   return await withDocument(source, async (pdf) => {
     const items: StructuredTextItem[][] = []
 
     // Fetching every page at once multiplies peak memory without finishing sooner.
-    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+    for (const pageNumber of resolvePageNumbers(pdf, options.pages)) {
       items.push(await getPageTextItems(pdf, pageNumber))
     }
 
@@ -63,35 +64,35 @@ async function getPageTextItems(
 
 export function extractText(
   source: DocumentSource | PDFDocumentProxy,
-  options?: { mergePages?: false },
+  options?: PageSelection & { mergePages?: false },
 ): Promise<{
   totalPages: number
   text: string[]
 }>
 export function extractText(
   source: DocumentSource | PDFDocumentProxy,
-  options: { mergePages: true },
+  options: PageSelection & { mergePages: true },
 ): Promise<{
   totalPages: number
   text: string
 }>
 export function extractText(
   source: DocumentSource | PDFDocumentProxy,
-  options?: { mergePages?: boolean },
+  options?: PageSelection & { mergePages?: boolean },
 ): Promise<{
   totalPages: number
   text: string | string[]
 }>
 export async function extractText(
   source: DocumentSource | PDFDocumentProxy,
-  options: { mergePages?: boolean } = {},
+  options: PageSelection & { mergePages?: boolean } = {},
 ) {
   const { mergePages = false } = options
   return await withDocument(source, async (pdf) => {
     const texts: string[] = []
 
     // Fetching every page at once multiplies peak memory without finishing sooner.
-    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+    for (const pageNumber of resolvePageNumbers(pdf, options.pages)) {
       texts.push(await getPageText(pdf, pageNumber))
     }
 
