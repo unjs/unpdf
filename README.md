@@ -25,7 +25,7 @@ npm install unpdf
 
 ## Use Cases
 
-Every method takes binary PDF data (`Uint8Array`, `ArrayBuffer`), another [document source](#open-a-url-an-upload-or-an-encrypted-pdf), or a document proxy from [`getDocumentProxy`](#getdocumentproxy). PDF.js takes ownership of binary data, so it works for one call only. Pass a proxy to run several methods on one document without parsing it again.
+Every method takes binary PDF data (`Uint8Array`, `ArrayBuffer`), another [document source](#open-a-url-an-upload-or-an-encrypted-pdf), or a document proxy from [`getDocumentProxy`](#getdocumentproxy). PDF.js takes ownership of binary data, so it works for one call only. Pass a proxy to run several methods on one document without parsing it again. The methods leave a proxy open, so destroy it with `await pdf.loadingTask.destroy()` once done.
 
 ### Extract Text
 
