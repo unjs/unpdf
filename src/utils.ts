@@ -162,6 +162,17 @@ export async function interopDefault<T>(
   return (resolved as any).default || resolved
 }
 
+type NodeProcess = NodeJS.Process & { type?: string }
+
+function isNodeProcess(nodeProcess: NodeProcess | undefined): boolean {
+  return (
+    typeof nodeProcess === 'object' &&
+    `${nodeProcess}` === '[object process]' &&
+    !nodeProcess.versions.nw &&
+    !(nodeProcess.versions.electron && nodeProcess.type && nodeProcess.type !== 'browser')
+  )
+}
+
 async function toDocumentParameters(source: DocumentSource): Promise<DocumentInitParameters> {
   if (source instanceof URL) {
     // The `fetch` of Node.js can't read a `file:` URL, which PDF.js can. Every
@@ -202,6 +213,21 @@ function isDetached(data: DocumentInitParameters['data']): boolean {
   return buffer instanceof ArrayBuffer && buffer.detached
 }
 
+function canCompileWasm(): boolean {
+  if (isWasmCompilable === undefined) {
+    try {
+      // The smallest valid module: the magic number and version 1.
+      // eslint-disable-next-line no-new -- Compiling is the probe.
+      new WebAssembly.Module(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]))
+      isWasmCompilable = true
+    } catch {
+      isWasmCompilable = false
+    }
+  }
+
+  return isWasmCompilable
+}
+
 function resolvePageNumbers(pdf: PDFDocumentProxy, pages?: number[]): number[] {
   if (!pages) return Array.from({ length: pdf.numPages }, (_, index) => index + 1)
 
@@ -225,30 +251,4 @@ async function loadPDFJS(loader?: () => Promise<any>): Promise<typeof PDFJS> {
   } catch (error) {
     throw new Error(`PDF.js could not be resolved: ${error}`, { cause: error })
   }
-}
-
-function canCompileWasm(): boolean {
-  if (isWasmCompilable === undefined) {
-    try {
-      // The smallest valid module: the magic number and version 1.
-      // eslint-disable-next-line no-new -- Compiling is the probe.
-      new WebAssembly.Module(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]))
-      isWasmCompilable = true
-    } catch {
-      isWasmCompilable = false
-    }
-  }
-
-  return isWasmCompilable
-}
-
-type NodeProcess = NodeJS.Process & { type?: string }
-
-function isNodeProcess(nodeProcess: NodeProcess | undefined): boolean {
-  return (
-    typeof nodeProcess === 'object' &&
-    `${nodeProcess}` === '[object process]' &&
-    !nodeProcess.versions.nw &&
-    !(nodeProcess.versions.electron && nodeProcess.type && nodeProcess.type !== 'browser')
-  )
 }
