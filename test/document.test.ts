@@ -130,7 +130,7 @@ describe('document sources', () => {
   })
 
   it('fetches a `data:` URL', async () => {
-    const base64 = btoa(Array.from(await getPDF(), (byte) => String.fromCharCode(byte)).join(''))
+    const base64 = Buffer.from(await getPDF()).toString('base64')
     const { text } = await extractText(new URL(`data:application/pdf;base64,${base64}`))
 
     expect(text).toEqual(['Dummy PDF file'])
