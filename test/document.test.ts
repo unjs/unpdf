@@ -8,12 +8,30 @@ describe('document lifecycle', () => {
     const probe = await getDocumentProxy(await getPDF())
     const destroySpy = vi.spyOn(Object.getPrototypeOf(probe.loadingTask), 'destroy')
 
-    await extractText(await getPDF())
+    try {
+      await extractText(await getPDF())
 
-    expect(destroySpy).toHaveBeenCalled()
+      expect(destroySpy).toHaveBeenCalled()
+    } finally {
+      destroySpy.mockRestore()
+      await probe.loadingTask.destroy()
+    }
+  })
 
-    destroySpy.mockRestore()
-    await probe.loadingTask.destroy()
+  it('destroys the loading task of bytes that are not a PDF', async () => {
+    const probe = await getDocumentProxy(await getPDF())
+    const destroySpy = vi.spyOn(Object.getPrototypeOf(probe.loadingTask), 'destroy')
+
+    try {
+      await expect(extractText({ data: new Uint8Array([1, 2, 3]), verbosity: 0 })).rejects.toThrow(
+        'Invalid PDF structure',
+      )
+
+      expect(destroySpy).toHaveBeenCalled()
+    } finally {
+      destroySpy.mockRestore()
+      await probe.loadingTask.destroy()
+    }
   })
 
   it('does not destroy caller-owned document proxies', async () => {

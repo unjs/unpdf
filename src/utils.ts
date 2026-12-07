@@ -80,7 +80,7 @@ export async function getDocumentProxy(
     }
   }
 
-  const pdf = await getDocument({
+  const loadingTask = getDocument({
     // See: https://github.com/mozilla/pdf.js/issues/4244#issuecomment-1479534301
     useSystemFonts: true,
     // Where the runtime forbids compiling WASM, as workerd does, PDF.js would
@@ -88,9 +88,15 @@ export async function getDocumentProxy(
     useWasm: canCompileWasm(),
     ...nodeDefaults,
     ...parameters,
-  }).promise
+  })
 
-  return pdf
+  try {
+    return await loadingTask.promise
+  } catch (error) {
+    // A loading task that fails keeps its worker and the document data until destroyed.
+    await loadingTask.destroy()
+    throw error
+  }
 }
 
 export async function withDocument<T>(
