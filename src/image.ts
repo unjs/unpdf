@@ -1,7 +1,8 @@
-import type { DocumentInitParameters, PDFDocumentProxy, PDFPageProxy } from 'unpdf/pdfjs'
+import type { PDFDocumentProxy, PDFPageProxy } from 'unpdf/pdfjs'
 import type * as PDFJS from 'unpdf/pdfjs'
 import type { PDFCanvasFactory } from './_internal/canvas'
 import type { Bounds } from './_internal/operator-list'
+import type { DocumentSource } from './utils'
 import { injectCanvasConstructors, resolveCanvasModule } from './_internal/canvas'
 import { getUnitSquareBounds, walkOperatorList } from './_internal/operator-list'
 import { encodePNG } from './_internal/png'
@@ -49,14 +50,14 @@ interface PDFJSImageData {
  * some images out as bitmaps instead of pixels, which are skipped.
  */
 export async function extractImages(
-  data: DocumentInitParameters['data'] | PDFDocumentProxy,
+  source: DocumentSource | PDFDocumentProxy,
   pageNumber: number,
   options: ExtractImagesOptions = {},
 ): Promise<ExtractedImage[]> {
   registerImageDecoders()
 
   return await withDocument(
-    data,
+    source,
     async (pdf) => {
       if (pageNumber < 1 || pageNumber > pdf.numPages) {
         throw new Error(`Invalid page number. Must be between 1 and ${pdf.numPages}.`)
@@ -139,29 +140,29 @@ export interface RenderPageAsImageOptions {
 }
 
 export function renderPageAsImage(
-  data: DocumentInitParameters['data'] | PDFDocumentProxy,
+  source: DocumentSource | PDFDocumentProxy,
   pageNumber: number,
   options?: RenderPageAsImageOptions & { toDataURL?: false },
 ): Promise<Uint8Array>
 export function renderPageAsImage(
-  data: DocumentInitParameters['data'] | PDFDocumentProxy,
+  source: DocumentSource | PDFDocumentProxy,
   pageNumber: number,
   options: RenderPageAsImageOptions & { toDataURL: true },
 ): Promise<string>
 export function renderPageAsImage(
-  data: DocumentInitParameters['data'] | PDFDocumentProxy,
+  source: DocumentSource | PDFDocumentProxy,
   pageNumber: number,
   options?: RenderPageAsImageOptions,
 ): Promise<Uint8Array | string>
 export async function renderPageAsImage(
-  data: DocumentInitParameters['data'] | PDFDocumentProxy,
+  source: DocumentSource | PDFDocumentProxy,
   pageNumber: number,
   options: RenderPageAsImageOptions = {},
 ): Promise<Uint8Array | string> {
   registerImageDecoders()
   await prepareCanvasEnvironment(options.canvasImport)
 
-  return await withDocument(data, async (pdf) => {
+  return await withDocument(source, async (pdf) => {
     if (pageNumber < 1 || pageNumber > pdf.numPages) {
       throw new Error(`Invalid page number. Must be between 1 and ${pdf.numPages}.`)
     }

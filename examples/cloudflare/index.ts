@@ -1,12 +1,11 @@
-import { extractText, getDocumentProxy } from 'unpdf'
+import { extractText } from 'unpdf'
 
 export default {
   async fetch(): Promise<Response> {
-    const buffer = await fetch(
-      'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
-    ).then((res) => res.arrayBuffer())
-    const document = await getDocumentProxy(new Uint8Array(buffer))
-    const { text } = await extractText(document, { mergePages: true })
+    const { text } = await extractText(
+      new URL('https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf'),
+      { mergePages: true },
+    )
 
     return new Response(text, {
       headers: {

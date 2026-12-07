@@ -10,6 +10,7 @@ PDF files have been added to the repository for testing purposes. These files ar
 **Handcrafted**: minimal PDFs written by [`generate-fixtures.ts`](../../scripts/generate-fixtures.ts) – regenerate them with `node scripts/generate-fixtures.ts`.
 
 - `document.pdf`: two pages of non-embedded `Helvetica` text with runs of spaces; three link annotations with distinct URI actions and one internal link to the first page; `/Info` and XMP dates
+- `encrypted.pdf`: one page with the text `Top secret`, encrypted with 40-bit RC4 under the user password `secret`
 - `hidden-annotation.pdf`: an annotation of the unsupported subtype `/Unsupported` with the invisible flag (`/F 1`) and a visible square annotation
 - `tiling-pattern.pdf`: a 20×20 page filled with a colored tiling pattern whose 10×10 cell is red, so rendering it transforms the pattern with a full `DOMMatrix`
 - `transparency.pdf`: page content that applies a luminosity soft mask (`/SMask` in `/ExtGState`), forcing PDF.js to request an intermediate canvas from the document-level canvas factory

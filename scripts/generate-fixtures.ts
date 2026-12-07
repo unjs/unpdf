@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -5,6 +6,7 @@ const fixtures: Record<string, () => Uint8Array> = {
   'annotation-image.pdf': buildAnnotationImage,
   'cjk-predefined-cmap.pdf': buildCJKPredefinedCMap,
   'document.pdf': buildDocument,
+  'encrypted.pdf': buildEncrypted,
   'hidden-annotation.pdf': buildHiddenAnnotation,
   'image-decoders.pdf': buildImageDecoders,
   'images.pdf': buildImages,
@@ -99,6 +101,62 @@ function buildDocument(): Uint8Array {
 
   function linkAnnotation(rectangle: string, target: string) {
     return `<< /Type /Annot /Subtype /Link /Rect ${rectangle} /Border [0 0 0] ${target} >>`
+  }
+}
+
+function buildEncrypted(): Uint8Array {
+  // The standard security handler in revision 2: 40-bit RC4, with the user
+  // password as the owner password.
+  const padding =
+    '\x28\xBF\x4E\x5E\x4E\x75\x8A\x41\x64\x00\x4E\x56\xFF\xFA\x01\x08' +
+    '\x2E\x2E\x00\xB6\xD0\x68\x3E\x80\x2F\x0C\xA9\xFE\x64\x53\x69\x7A'
+  const paddedPassword = `secret${padding}`.slice(0, 32)
+  const id = '\x75\x6E\x70\x64\x66\x2D\x65\x6E\x63\x72\x79\x70\x74\x65\x64\x21'
+  // All permissions, as the four low-order-first bytes of `/P -4`.
+  const permissions = '\xFC\xFF\xFF\xFF'
+  const ownerEntry = rc4(md5(paddedPassword).slice(0, 5), paddedPassword)
+  const fileKey = md5(paddedPassword + ownerEntry + permissions + id).slice(0, 5)
+  const userEntry = rc4(fileKey, padding)
+  const contentObjectNumber = 4
+  const objectKey = md5(
+    `${fileKey}${String.fromCharCode(contentObjectNumber)}\x00\x00\x00\x00`,
+  ).slice(0, 10)
+
+  return serializePDF(
+    [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+      stream('', rc4(objectKey, 'BT /F1 12 Tf 20 160 Td (Top secret) Tj ET')),
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+      `<< /Filter /Standard /V 1 /R 2 /O <${hex(ownerEntry)}> /U <${hex(userEntry)}> /P -4 >>`,
+    ],
+    { trailer: `/Encrypt 6 0 R /ID [<${hex(id)}> <${hex(id)}>]` },
+  )
+
+  function md5(data: string) {
+    return createHash('md5').update(data, 'latin1').digest('latin1')
+  }
+
+  function rc4(key: string, data: string) {
+    const state = Array.from({ length: 256 }, (_, index) => index)
+    for (let i = 0, j = 0; i < 256; i++) {
+      j = (j + state[i]! + key.charCodeAt(i % key.length)) & 255
+      ;[state[i], state[j]] = [state[j]!, state[i]!]
+    }
+
+    let output = ''
+    for (let index = 0, i = 0, j = 0; index < data.length; index++) {
+      i = (i + 1) & 255
+      j = (j + state[i]!) & 255
+      ;[state[i], state[j]] = [state[j]!, state[i]!]
+      output += String.fromCharCode(data.charCodeAt(index) ^ state[(state[i]! + state[j]!) & 255]!)
+    }
+    return output
+  }
+
+  function hex(data: string) {
+    return Array.from(data, (char) => char.charCodeAt(0).toString(16).padStart(2, '0')).join('')
   }
 }
 
@@ -329,7 +387,7 @@ function stream(dictionary: string, data: string): string {
  */
 function serializePDF(
   objects: (string | undefined)[],
-  { infoObjectNumber }: { infoObjectNumber?: number } = {},
+  { infoObjectNumber, trailer = '' }: { infoObjectNumber?: number; trailer?: string } = {},
 ): Uint8Array {
   let pdf = '%PDF-1.7\n'
   const xrefEntries = ['0000000000 65535 f ']
@@ -346,7 +404,7 @@ function serializePDF(
   const xrefOffset = pdf.length
   pdf += `xref\n0 ${xrefEntries.length}\n${xrefEntries.map((entry) => `${entry}\n`).join('')}`
   const info = infoObjectNumber === undefined ? '' : ` /Info ${infoObjectNumber} 0 R`
-  pdf += `trailer\n<< /Size ${xrefEntries.length} /Root 1 0 R${info} >>\nstartxref\n${xrefOffset}\n%%EOF\n`
+  pdf += `trailer\n<< /Size ${xrefEntries.length} /Root 1 0 R${info}${trailer && ` ${trailer}`} >>\nstartxref\n${xrefOffset}\n%%EOF\n`
 
   return Uint8Array.from(pdf, (char) => char.charCodeAt(0))
 }

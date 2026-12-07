@@ -25,7 +25,7 @@ npm install unpdf
 
 ## Use Cases
 
-Every method takes binary PDF data (`Uint8Array`, `ArrayBuffer`) or a document proxy from [`getDocumentProxy`](#getdocumentproxy). PDF.js takes ownership of binary data, so it works for one call only. Pass a proxy to run several methods on one document without parsing it again.
+Every method takes binary PDF data (`Uint8Array`, `ArrayBuffer`), another [document source](#open-a-url-an-upload-or-an-encrypted-pdf), or a document proxy from [`getDocumentProxy`](#getdocumentproxy). PDF.js takes ownership of binary data, so it works for one call only. Pass a proxy to run several methods on one document without parsing it again.
 
 ### Extract Text
 
@@ -41,6 +41,20 @@ const { totalPages, text } = await extractText(pdf, { mergePages: true })
 ```
 
 Without `mergePages`, `text` holds one string per page. For coordinates and font sizes, e.g. to detect tables, use [`extractTextItems`](#extracttextitems).
+
+### Open a URL, an Upload, or an Encrypted PDF
+
+Besides binary data, a document opens from a `URL`, which unpdf fetches in full, from a `Blob` such as an uploaded `File`, or from PDF.js document parameters:
+
+```ts
+import { extractText } from 'unpdf'
+
+const fetched = await extractText(new URL('https://example.com/report.pdf'))
+const uploaded = await extractText(file)
+const decrypted = await extractText({ data: buffer, password: 'secret' })
+```
+
+A string is binary data, so wrap a URL in `new URL()`. A response with an error status rejects. In Node.js, a `file:` URL is read from disk instead of fetched. The parameters are those of [PDF.js' `getDocument`](https://mozilla.github.io/pdf.js/api/draft/module-pdfjsLib.html#~DocumentInitParameters), such as `verbosity: 0` to silence the warnings PDF.js logs. A missing or wrong password rejects with an error named `PasswordException`. With `{ url }`, PDF.js loads the document itself: in ranges where the server supports them, and with `httpHeaders`, which a `URL` does not take. That fails in Cloudflare Workers, so pass a `URL` there.
 
 ### Extract Images as PNG
 
@@ -100,16 +114,16 @@ PDF.js does not execute scripts embedded in PDFs, but resource limits are your j
 
 ## API
 
-`data` is binary PDF data or a `PDFDocumentProxy` throughout. `pageNumber` counts from 1.
+`source` is a `DocumentSource` – binary PDF data, a `Blob`, a `URL`, or PDF.js document parameters – or a `PDFDocumentProxy` throughout. `pageNumber` counts from 1.
 
 ### `getDocumentProxy`
 
-Creates a `PDFDocumentProxy` with `useSystemFonts: true`. In Node.js with `pdfjs-dist` installed, it uses that package's standard fonts instead of system fonts and its CJK character maps (`cMapUrl`). A PDF.js build other than the serverless one also gets that package's image decoders (`wasmUrl`). Cloudflare Workers have no local `pdfjs-dist` – to extract text from CJK fonts without embedded mappings, pass `cMapUrl: 'https://unpkg.com/pdfjs-dist@6.5.438/cmaps/'`, `cMapPacked: true`, and `useWorkerFetch: true`. Your options override the defaults.
+Creates a `PDFDocumentProxy` with `useSystemFonts: true`. In Node.js with `pdfjs-dist` installed, it uses that package's standard fonts instead of system fonts and its CJK character maps (`cMapUrl`). A PDF.js build other than the serverless one also gets that package's image decoders (`wasmUrl`). Cloudflare Workers have no local `pdfjs-dist` – to extract text from CJK fonts without embedded mappings, pass `cMapUrl: 'https://unpkg.com/pdfjs-dist@6.5.438/cmaps/'`, `cMapPacked: true`, and `useWorkerFetch: true`. Your options override the parameters of the source, and both override the defaults.
 
 ```ts
 function getDocumentProxy(
-  data: Uint8Array | ArrayBuffer,
-  options?: Parameters<typeof import('unpdf/pdfjs').getDocument>[0],
+  source: DocumentSource,
+  options?: DocumentInitParameters,
 ): Promise<PDFDocumentProxy>
 ```
 
@@ -119,7 +133,7 @@ Extracts the text of every page, or one string with `mergePages: true` – line 
 
 ```ts
 function extractText(
-  data,
+  source,
   options?: { mergePages?: boolean },
 ): Promise<{ totalPages: number; text: string | string[] }>
 ```
@@ -129,7 +143,7 @@ function extractText(
 Extracts positioned text items per page: `str`, `x` and `y` in PDF space (origin bottom-left), `width`, `height`, `fontSize`, `fontFamily`, `dir`, `hasEOL`.
 
 ```ts
-function extractTextItems(data): Promise<{ totalPages: number; items: StructuredTextItem[][] }>
+function extractTextItems(source): Promise<{ totalPages: number; items: StructuredTextItem[][] }>
 ```
 
 ### `extractLinks`
@@ -137,7 +151,7 @@ function extractTextItems(data): Promise<{ totalPages: number; items: Structured
 Extracts the URLs of link annotations per page.
 
 ```ts
-function extractLinks(data): Promise<{ totalPages: number; links: string[][] }>
+function extractLinks(source): Promise<{ totalPages: number; links: string[][] }>
 ```
 
 ### `extractImages`
@@ -146,7 +160,7 @@ Extracts the images painted on a page – image XObjects, inline images, and ima
 
 ```ts
 function extractImages(
-  data,
+  source,
   pageNumber: number,
   options?: { format?: 'rgba' | 'png' },
 ): Promise<ExtractedImage[]>
@@ -158,7 +172,7 @@ Renders a page as image bytes, or as a data URL with `toDataURL: true`. `width` 
 
 ```ts
 function renderPageAsImage(
-  data,
+  source,
   pageNumber: number,
   options?: {
     canvasImport?: () => Promise<typeof import('@napi-rs/canvas')>
@@ -177,7 +191,7 @@ function renderPageAsImage(
 Measures each page: `textLength`, `invisibleTextLength` (text drawn invisibly, as by OCR layers), `imageCount`, and `imageCoverage` (share of the page covered by images, from 0 to 1).
 
 ```ts
-function inspectPages(data): Promise<{ totalPages: number; pages: PageInspection[] }>
+function inspectPages(source): Promise<{ totalPages: number; pages: PageInspection[] }>
 ```
 
 ### `getMeta`
@@ -186,7 +200,7 @@ Extracts the `/Info` dictionary and the XMP metadata (`null` without). `parseDat
 
 ```ts
 function getMeta(
-  data,
+  source,
   options?: { parseDates?: boolean },
 ): Promise<{ info: PDFInfo; metadata: Metadata | null }>
 ```

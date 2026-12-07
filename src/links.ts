@@ -1,13 +1,12 @@
-import type { DocumentInitParameters, PDFDocumentProxy } from 'unpdf/pdfjs'
+import type { PDFDocumentProxy } from 'unpdf/pdfjs'
+import type { DocumentSource } from './utils'
 import { withDocument } from './utils'
 
-export async function extractLinks(
-  data: DocumentInitParameters['data'] | PDFDocumentProxy,
-): Promise<{
+export async function extractLinks(source: DocumentSource | PDFDocumentProxy): Promise<{
   totalPages: number
   links: string[][]
 }> {
-  return await withDocument(data, async (pdf) => {
+  return await withDocument(source, async (pdf) => {
     const links: string[][] = []
 
     // Fetching every page at once multiplies peak memory without finishing sooner.

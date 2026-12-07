@@ -1,4 +1,5 @@
-import type { DocumentInitParameters, PDFDocumentProxy, Metadata as PDFMetadata } from 'unpdf/pdfjs'
+import type { PDFDocumentProxy, Metadata as PDFMetadata } from 'unpdf/pdfjs'
+import type { DocumentSource } from './utils'
 import { getResolvedPDFJS, withDocument } from './utils'
 
 const XMP_DATE_PROPERTIES = [
@@ -33,7 +34,7 @@ export interface PDFInfo<DateValue = string> {
 }
 
 export async function getMeta<ParseDates extends boolean = false>(
-  data: DocumentInitParameters['data'] | PDFDocumentProxy,
+  source: DocumentSource | PDFDocumentProxy,
   options: {
     parseDates?: ParseDates
   } = {},
@@ -41,7 +42,7 @@ export async function getMeta<ParseDates extends boolean = false>(
   info: PDFInfo<ParseDates extends true ? Date | null : string>
   metadata: PDFMetadata | null
 }> {
-  return await withDocument(data, async (pdf) => {
+  return await withDocument(source, async (pdf) => {
     // PDF.js caches this result per document, so parsed dates go into copies.
     const meta = await pdf.getMetadata()
     const info = { ...meta.info } as Record<string, any>

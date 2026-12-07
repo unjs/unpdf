@@ -6,6 +6,13 @@ let pdfjsLoader: (() => Promise<any>) | undefined
 let resolvedModule: Promise<typeof PDFJS> | undefined
 let isWasmCompilable: boolean | undefined
 
+/** What a document opens from. A string is binary data, not a URL. */
+export type DocumentSource =
+  | NonNullable<DocumentInitParameters['data']>
+  | Blob
+  | URL
+  | DocumentInitParameters
+
 /**
  * Whether PDF.js takes its Node.js code paths, by PDF.js' own rule: a
  * `process` object outside of NW.js and Electron renderers. It decides between
@@ -15,21 +22,24 @@ let isWasmCompilable: boolean | undefined
 export const isNode: boolean = isNodeProcess(globalThis.process as NodeProcess | undefined)
 
 /**
- * Creates a `PDFDocumentProxy` from binary PDF data, with `useSystemFonts:
+ * Creates a `PDFDocumentProxy` from a document source, with `useSystemFonts:
  * true`. In Node.js with `pdfjs-dist` installed, it uses that package's
  * standard fonts instead of system fonts and its packed CMaps. A PDF.js build
  * other than the serverless one also gets that package's image decoders.
  */
 export async function getDocumentProxy(
-  data: DocumentInitParameters['data'],
+  source: DocumentSource,
   options: DocumentInitParameters = {},
 ): Promise<PDFDocumentProxy> {
   const { getDocument } = await getResolvedPDFJS()
+  const parameters = { ...(await toDocumentParameters(source)), ...options }
 
   // PDF.js rejects a Node.js `Buffer`, although it is a `Uint8Array`.
   // eslint-disable-next-line node/prefer-global/buffer -- Browsers have no `node:buffer` to import.
-  if (globalThis.Buffer?.isBuffer(data))
-    data = new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+  if (globalThis.Buffer?.isBuffer(parameters.data)) {
+    const { buffer, byteOffset, byteLength } = parameters.data
+    parameters.data = new Uint8Array(buffer, byteOffset, byteLength)
+  }
 
   let nodeDefaults: Partial<DocumentInitParameters> = {}
   if (isNode) {
@@ -55,36 +65,29 @@ export async function getDocumentProxy(
   }
 
   const pdf = await getDocument({
-    data,
     // See: https://github.com/mozilla/pdf.js/issues/4244#issuecomment-1479534301
     useSystemFonts: true,
     // Where the runtime forbids compiling WASM, as workerd does, PDF.js would
     // warn once per image decoder before falling back to its JS decoders.
     useWasm: canCompileWasm(),
     ...nodeDefaults,
-    ...options,
+    ...parameters,
   }).promise
 
   return pdf
 }
 
-/**
- * Runs an operation on a `PDFDocumentProxy` resolved from either binary data
- * or an existing proxy. Documents created here are destroyed once the
- * operation settles – caller-supplied proxies keep their lifecycle with the
- * caller.
- */
 export async function withDocument<T>(
-  data: DocumentInitParameters['data'] | PDFDocumentProxy,
+  source: DocumentSource | PDFDocumentProxy,
   operation: (pdf: PDFDocumentProxy) => Promise<T>,
   options?: DocumentInitParameters,
 ): Promise<T> {
-  const pdf = isPDFDocumentProxy(data) ? data : await getDocumentProxy(data, options)
+  const pdf = isPDFDocumentProxy(source) ? source : await getDocumentProxy(source, options)
 
   try {
     return await operation(pdf)
   } finally {
-    if (pdf !== data) await pdf.loadingTask.destroy()
+    if (pdf !== source) await pdf.loadingTask.destroy()
   }
 }
 
@@ -114,8 +117,8 @@ export function getResolvedPDFJS(): Promise<typeof PDFJS> {
   return resolvedModule
 }
 
-export function isPDFDocumentProxy(data: unknown): data is PDFDocumentProxy {
-  return typeof data === 'object' && data !== null && '_pdfInfo' in data
+export function isPDFDocumentProxy(source: unknown): source is PDFDocumentProxy {
+  return typeof source === 'object' && source !== null && '_pdfInfo' in source
 }
 
 export async function interopDefault<T>(
@@ -123,6 +126,41 @@ export async function interopDefault<T>(
 ): Promise<T extends { default: infer U } ? U : T> {
   const resolved = await m
   return (resolved as any).default || resolved
+}
+
+async function toDocumentParameters(source: DocumentSource): Promise<DocumentInitParameters> {
+  if (source instanceof URL) {
+    // The `fetch` of Node.js can't read a `file:` URL, which PDF.js can. Every
+    // other URL is fetched here, as PDF.js can't read the response streams of
+    // workerd.
+    if (source.protocol === 'file:') {
+      return { url: source }
+    }
+
+    const response = await fetch(source)
+    if (!response.ok) {
+      throw new Error(
+        `Failed to fetch the PDF: the server responded with status ${response.status}.`,
+      )
+    }
+
+    return { data: new Uint8Array(await response.arrayBuffer()) }
+  }
+
+  if (source instanceof Blob) {
+    return { data: new Uint8Array(await source.arrayBuffer()) }
+  }
+
+  if (
+    typeof source === 'string' ||
+    Array.isArray(source) ||
+    ArrayBuffer.isView(source) ||
+    source instanceof ArrayBuffer
+  ) {
+    return { data: source as DocumentInitParameters['data'] }
+  }
+
+  return source
 }
 
 async function loadPDFJS(loader?: () => Promise<any>): Promise<typeof PDFJS> {

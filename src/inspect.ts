@@ -1,6 +1,7 @@
-import type { DocumentInitParameters, OptionalContentConfig, PDFDocumentProxy } from 'unpdf/pdfjs'
+import type { OptionalContentConfig, PDFDocumentProxy } from 'unpdf/pdfjs'
 import type * as PDFJS from 'unpdf/pdfjs'
 import type { Bounds } from './_internal/operator-list'
+import type { DocumentSource } from './utils'
 import { getUnitSquareBounds, walkOperatorList } from './_internal/operator-list'
 import { registerImageDecoders } from './image-decoders'
 import { getResolvedPDFJS, isPDFDocumentProxy, withDocument } from './utils'
@@ -31,16 +32,16 @@ export interface PageInspection {
  * from born-digital ones. Where that line lies is left to the caller.
  */
 export async function inspectPages(
-  data: DocumentInitParameters['data'] | PDFDocumentProxy,
+  source: DocumentSource | PDFDocumentProxy,
 ): Promise<{ totalPages: number; pages: PageInspection[] }> {
   registerImageDecoders()
 
-  return await withDocument(data, async (pdf) => {
+  return await withDocument(source, async (pdf) => {
     const { OPS } = await getResolvedPDFJS()
     const optionalContentConfig = await pdf.getOptionalContentConfig()
     // Releasing a page drops objects that concurrent work on a caller-owned
     // proxy may still wait for, so only pages of own documents are released.
-    const shouldReleasePages = !isPDFDocumentProxy(data)
+    const shouldReleasePages = !isPDFDocumentProxy(source)
     const pages: PageInspection[] = []
 
     // One page at a time, so the decoded images of a scan in a document opened
