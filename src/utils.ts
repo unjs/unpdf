@@ -107,16 +107,22 @@ export async function withDocument<T>(
   }
 }
 
-export function resolvePageNumbers(pdf: PDFDocumentProxy, pages?: number[]): number[] {
-  if (!pages) return Array.from({ length: pdf.numPages }, (_, index) => index + 1)
+/**
+ * Maps the selected pages one at a time, as fetching every page at once
+ * multiplies peak memory without finishing sooner.
+ */
+export async function mapPages<T>(
+  pdf: PDFDocumentProxy,
+  pages: number[] | undefined,
+  mapPage: (pageNumber: number) => Promise<T>,
+): Promise<T[]> {
+  const results: T[] = []
 
-  for (const pageNumber of pages) {
-    if (!Number.isInteger(pageNumber) || pageNumber < 1) {
-      throw new Error(`Invalid page number ${pageNumber}. Must be an integer from 1.`)
-    }
+  for (const pageNumber of resolvePageNumbers(pdf, pages)) {
+    results.push(await mapPage(pageNumber))
   }
 
-  return pages.filter((pageNumber) => pageNumber <= pdf.numPages)
+  return results
 }
 
 /**
@@ -194,6 +200,18 @@ async function toDocumentParameters(source: DocumentSource): Promise<DocumentIni
 function isDetached(data: DocumentInitParameters['data']): boolean {
   const buffer = ArrayBuffer.isView(data) ? data.buffer : data
   return buffer instanceof ArrayBuffer && buffer.detached
+}
+
+function resolvePageNumbers(pdf: PDFDocumentProxy, pages?: number[]): number[] {
+  if (!pages) return Array.from({ length: pdf.numPages }, (_, index) => index + 1)
+
+  for (const pageNumber of pages) {
+    if (!Number.isInteger(pageNumber) || pageNumber < 1) {
+      throw new Error(`Invalid page number ${pageNumber}. Must be an integer from 1.`)
+    }
+  }
+
+  return pages.filter((pageNumber) => pageNumber <= pdf.numPages)
 }
 
 async function loadPDFJS(loader?: () => Promise<any>): Promise<typeof PDFJS> {

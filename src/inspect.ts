@@ -4,7 +4,7 @@ import type { Bounds } from './_internal/operator-list'
 import type { DocumentSource, PageSelection } from './utils'
 import { getUnitSquareBounds, walkOperatorList } from './_internal/operator-list'
 import { registerImageDecoders } from './image-decoders'
-import { getResolvedPDFJS, isPDFDocumentProxy, resolvePageNumbers, withDocument } from './utils'
+import { getResolvedPDFJS, isPDFDocumentProxy, mapPages, withDocument } from './utils'
 
 const WHITESPACE_PATTERN = /\s/g
 
@@ -43,13 +43,9 @@ export async function inspectPages(
     // Releasing a page drops objects that concurrent work on a caller-owned
     // proxy may still wait for, so only pages of own documents are released.
     const shouldReleasePages = !isPDFDocumentProxy(source)
-    const pages: PageInspection[] = []
-
-    // One page at a time, so the decoded images of a scan in a document opened
-    // here never pile up.
-    for (const pageNumber of resolvePageNumbers(pdf, options.pages)) {
-      pages.push(await inspectPage(pdf, pageNumber, OPS, optionalContentConfig, shouldReleasePages))
-    }
+    const pages = await mapPages(pdf, options.pages, (pageNumber) =>
+      inspectPage(pdf, pageNumber, OPS, optionalContentConfig, shouldReleasePages),
+    )
 
     return { totalPages: pdf.numPages, pages }
   })

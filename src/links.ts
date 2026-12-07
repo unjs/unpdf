@@ -2,7 +2,7 @@ import type { PDFDocumentProxy } from 'unpdf/pdfjs'
 import type { Bounds } from './_internal/operator-list'
 import type { DocumentSource, PageSelection } from './utils'
 import { resolveDestinationPageNumber } from './_internal/destination'
-import { resolvePageNumbers, withDocument } from './utils'
+import { mapPages, withDocument } from './utils'
 
 export interface LinkItem {
   /** Target of an external link, `null` for a link within the document. */
@@ -19,16 +19,10 @@ export async function extractLinks(
   totalPages: number
   links: string[][]
 }> {
-  return await withDocument(source, async (pdf) => {
-    const links: string[][] = []
-
-    // Fetching every page at once multiplies peak memory without finishing sooner.
-    for (const pageNumber of resolvePageNumbers(pdf, options.pages)) {
-      links.push(await getPageLinks(pdf, pageNumber))
-    }
-
-    return { totalPages: pdf.numPages, links }
-  })
+  return await withDocument(source, async (pdf) => ({
+    totalPages: pdf.numPages,
+    links: await mapPages(pdf, options.pages, (pageNumber) => getPageLinks(pdf, pageNumber)),
+  }))
 }
 
 /**
@@ -42,42 +36,22 @@ export async function extractLinkItems(
   totalPages: number
   links: LinkItem[][]
 }> {
-  return await withDocument(source, async (pdf) => {
-    const links: LinkItem[][] = []
-
-    // Fetching every page at once multiplies peak memory without finishing sooner.
-    for (const pageNumber of resolvePageNumbers(pdf, options.pages)) {
-      links.push(await getPageLinkItems(pdf, pageNumber))
-    }
-
-    return { totalPages: pdf.numPages, links }
-  })
+  return await withDocument(source, async (pdf) => ({
+    totalPages: pdf.numPages,
+    links: await mapPages(pdf, options.pages, (pageNumber) => getPageLinkItems(pdf, pageNumber)),
+  }))
 }
 
-async function getPageLinks(document: PDFDocumentProxy, pageNumber: number) {
-  const page = await document.getPage(pageNumber)
-  const annotations = await page.getAnnotations()
-  const links: string[] = []
+async function getPageLinks(document: PDFDocumentProxy, pageNumber: number): Promise<string[]> {
+  const annotations = await getLinkAnnotations(document, pageNumber)
 
-  for (const annotation of annotations) {
-    if (annotation.subtype === 'Link' && annotation.url) {
-      links.push(annotation.url)
-    }
-  }
-
-  return links
+  return annotations.flatMap((annotation) => (annotation.url ? [annotation.url] : []))
 }
 
 async function getPageLinkItems(document: PDFDocumentProxy, pageNumber: number) {
-  const page = await document.getPage(pageNumber)
-  const annotations = await page.getAnnotations()
   const links: LinkItem[] = []
 
-  for (const annotation of annotations) {
-    if (annotation.subtype !== 'Link') {
-      continue
-    }
-
+  for (const annotation of await getLinkAnnotations(document, pageNumber)) {
     const url: string | null = annotation.url ?? null
     const targetPageNumber = url
       ? null
@@ -95,4 +69,11 @@ async function getPageLinkItems(document: PDFDocumentProxy, pageNumber: number) 
   }
 
   return links
+}
+
+async function getLinkAnnotations(document: PDFDocumentProxy, pageNumber: number) {
+  const page = await document.getPage(pageNumber)
+  const annotations = await page.getAnnotations()
+
+  return annotations.filter((annotation) => annotation.subtype === 'Link')
 }

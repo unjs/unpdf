@@ -1,6 +1,6 @@
 import type { PDFDocumentProxy, TextItem, TextStyle } from 'unpdf/pdfjs'
 import type { DocumentSource, PageSelection } from './utils'
-import { resolvePageNumbers, withDocument } from './utils'
+import { mapPages, withDocument } from './utils'
 
 export interface StructuredTextItem {
   str: string
@@ -24,16 +24,10 @@ export async function extractTextItems(
   source: DocumentSource | PDFDocumentProxy,
   options: PageSelection = {},
 ): Promise<{ totalPages: number; items: StructuredTextItem[][] }> {
-  return await withDocument(source, async (pdf) => {
-    const items: StructuredTextItem[][] = []
-
-    // Fetching every page at once multiplies peak memory without finishing sooner.
-    for (const pageNumber of resolvePageNumbers(pdf, options.pages)) {
-      items.push(await getPageTextItems(pdf, pageNumber))
-    }
-
-    return { totalPages: pdf.numPages, items }
-  })
+  return await withDocument(source, async (pdf) => ({
+    totalPages: pdf.numPages,
+    items: await mapPages(pdf, options.pages, (pageNumber) => getPageTextItems(pdf, pageNumber)),
+  }))
 }
 
 async function getPageTextItems(
@@ -89,12 +83,7 @@ export async function extractText(
 ) {
   const { mergePages = false } = options
   return await withDocument(source, async (pdf) => {
-    const texts: string[] = []
-
-    // Fetching every page at once multiplies peak memory without finishing sooner.
-    for (const pageNumber of resolvePageNumbers(pdf, options.pages)) {
-      texts.push(await getPageText(pdf, pageNumber))
-    }
+    const texts = await mapPages(pdf, options.pages, (pageNumber) => getPageText(pdf, pageNumber))
 
     return {
       totalPages: pdf.numPages,
