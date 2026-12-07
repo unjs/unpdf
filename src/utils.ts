@@ -6,7 +6,7 @@ let pdfjsLoader: (() => Promise<any>) | undefined
 let resolvedModule: Promise<typeof PDFJS> | undefined
 let isWasmCompilable: boolean | undefined
 
-/** What a document opens from. A string is binary data, not a URL. */
+/** A string is binary data, not a URL. */
 export type DocumentSource =
   | NonNullable<DocumentInitParameters['data']>
   | Blob
@@ -175,9 +175,8 @@ function isNodeProcess(nodeProcess: NodeProcess | undefined): boolean {
 
 async function toDocumentParameters(source: DocumentSource): Promise<DocumentInitParameters> {
   if (source instanceof URL) {
-    // The `fetch` of Node.js can't read a `file:` URL, which PDF.js can. Every
-    // other URL is fetched here, as PDF.js can't read the response streams of
-    // workerd.
+    // The `fetch` of Node.js can't read a `file:` URL, and PDF.js can't read the
+    // response streams of workerd.
     if (source.protocol === 'file:') {
       return { url: source }
     }
