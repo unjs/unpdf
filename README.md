@@ -129,11 +129,13 @@ const values = Object.fromEntries(fields.map((field) => [field.name, field.value
 
 ### Process Untrusted PDFs
 
-PDF.js does not execute scripts embedded in PDFs, but resource limits are your job:
+PDF.js does not execute scripts embedded in PDFs, but resource limits and the sources you open are your job:
 
 - **Image decoding:** `maxImageSize` is unlimited by default – pass e.g. `getDocumentProxy(data, { maxImageSize: 16_777_216 })` (~16 MP) so a single declared image cannot allocate gigabytes.
-- **Page fan-out:** `extractText`, `extractTextItems`, `extractLinks`, `extractLinkItems`, and `inspectPages` process all pages in one call – cap them with `pages`, e.g. `pages: Array.from({ length: 50 }, (_, index) => index + 1)` for the first 50.
-- **Timeouts:** with the serverless build, parsing runs on your event loop (no worker) – race extraction calls against a timeout.
+- **Page fan-out:** `extractText`, `extractTextItems`, `extractLinks`, `extractLinkItems`, and `inspectPages` process all pages in one call – cap them with `pages`, e.g. `pages: Array.from({ length: 50 }, (_, index) => index + 1)` for the first 50. A `pages` list a user supplies needs a length cap as well, since a repeated number is processed again.
+- **Embedded files:** `extractAttachments` decompresses every embedded file into memory, and a PDF of 500 KB can hold a file that expands to 500 MB – run it in a process with a memory limit.
+- **URLs:** a `URL` source is fetched in full, with redirects followed and no size or time limit. Fetch a URL a user supplies yourself – after checking its scheme and host, with `redirect: 'manual'`, a timeout, and a size limit – and pass the bytes. With `{ url }`, PDF.js also reads a file path or a `file:` URL from disk in Node.js.
+- **Timeouts:** parsing runs on your event loop in Node.js and with the serverless build, so racing a call against a timeout does not stop it. Run extraction in a [worker thread](https://nodejs.org/api/worker_threads.html) and terminate it after a deadline, or rely on the CPU limit of your platform, as in Cloudflare Workers.
 
 ## API
 
