@@ -8,7 +8,7 @@ Ships with a serverless build of Mozilla's [PDF.js](https://github.com/mozilla/p
 
 - 🏗️ Works in Node.js 24+, Bun, browsers, and serverless environments ([Cloudflare Workers example](./examples/cloudflare))
 - 🪭 Includes serverless build of PDF.js ([`unpdf/pdfjs`](#how-it-works))
-- 💬 Extract [text](#extract-text), [images as PNG](#extract-images-as-png), links, and metadata – no native dependencies
+- 💬 Extract [text](#extract-text), [images as PNG](#extract-images-as-png), links, the outline, and metadata – no native dependencies
 - 🖼️ [Render pages as PNG, JPEG, or WebP](#render-a-page-as-an-image)
 - 🔍 [Spot scanned pages](#spot-scanned-pages) before sending them to OCR
 - 🧱 Opt-in to a [custom PDF.js build](#custom-pdfjs-build)
@@ -169,6 +169,14 @@ function extractLinkItems(
   source,
   options?: { pages?: number[] },
 ): Promise<{ totalPages: number; links: LinkItem[][] }>
+```
+
+### `extractOutline`
+
+Extracts the outline, the bookmarks of a document, as a tree: each entry has its `title`, the `targetPageNumber` or `url` it leads to (`null` without), and its nested `items`. A document without an outline returns an empty array.
+
+```ts
+function extractOutline(source): Promise<OutlineItem[]>
 ```
 
 ### `extractImages`

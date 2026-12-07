@@ -6,6 +6,7 @@ import encryptedPDF from './fixtures/encrypted.pdf?bytes'
 import hiddenAnnotationPDF from './fixtures/hidden-annotation.pdf?bytes'
 import imageDecodersPDF from './fixtures/image-decoders.pdf?bytes'
 import imagesPDF from './fixtures/images.pdf?bytes'
+import outlinePDF from './fixtures/outline.pdf?bytes'
 import pdflatexImagePDF from './fixtures/pdflatex-image.pdf?bytes'
 import samplePDF from './fixtures/sample.pdf?bytes'
 import scannedPagesPDF from './fixtures/scanned-pages.pdf?bytes'
@@ -22,6 +23,7 @@ type FixtureName =
   | 'hidden-annotation.pdf'
   | 'image-decoders.pdf'
   | 'images.pdf'
+  | 'outline.pdf'
   | 'pdflatex-image.pdf'
   | 'sample.pdf'
   | 'scanned-pages.pdf'
@@ -38,6 +40,7 @@ const fixtures: Record<FixtureName, Uint8Array> = {
   'hidden-annotation.pdf': hiddenAnnotationPDF,
   'image-decoders.pdf': imageDecodersPDF,
   'images.pdf': imagesPDF,
+  'outline.pdf': outlinePDF,
   'pdflatex-image.pdf': pdflatexImagePDF,
   'sample.pdf': samplePDF,
   'scanned-pages.pdf': scannedPagesPDF,

@@ -10,6 +10,7 @@ const fixtures: Record<string, () => Uint8Array> = {
   'hidden-annotation.pdf': buildHiddenAnnotation,
   'image-decoders.pdf': buildImageDecoders,
   'images.pdf': buildImages,
+  'outline.pdf': buildOutline,
   'scanned-pages.pdf': buildScannedPages,
   'standard-font.pdf': buildStandardFont,
   'tiling-pattern.pdf': buildTilingPattern,
@@ -232,6 +233,24 @@ function buildImages(): Uint8Array {
       '/Type /XObject /Subtype /Image /Width 10 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 1',
       gray,
     ),
+  ])
+}
+
+function buildOutline(): Uint8Array {
+  const page = '/Type /Page /Parent 2 0 R /MediaBox [0 0 200 100]'
+
+  return serializePDF([
+    '<< /Type /Catalog /Pages 2 0 R /Outlines 6 0 R /Names << /Dests << /Names [(section) [4 0 R /Fit]] >> >> >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>',
+    `<< ${page} >>`,
+    `<< ${page} >>`,
+    `<< ${page} >>`,
+    '<< /Type /Outlines /First 7 0 R /Last 11 0 R /Count 4 >>',
+    '<< /Title (Chapter 1) /Parent 6 0 R /Next 9 0 R /First 8 0 R /Last 8 0 R /Count 1 /Dest [3 0 R /Fit] >>',
+    '<< /Title (Section 1.1) /Parent 7 0 R /Dest (section) >>',
+    '<< /Title (Website) /Parent 6 0 R /Prev 7 0 R /Next 10 0 R /A << /S /URI /URI (https://unjs.io/) >> >>',
+    '<< /Title (Chapter 2) /Parent 6 0 R /Prev 9 0 R /Next 11 0 R /A << /S /GoTo /D [5 0 R /XYZ 0 100 0] >> >>',
+    '<< /Title (Appendix) /Parent 6 0 R /Prev 10 0 R >>',
   ])
 }
 
