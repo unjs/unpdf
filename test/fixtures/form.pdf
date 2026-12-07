@@ -1,0 +1,83 @@
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R 8 0 R 9 0 R 10 0 R 13 0 R 14 0 R 16 0 R 17 0 R] /DA (/Helv 0 Tf 0 g) >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 5 0 R /Annots [7 0 R 8 0 R 9 0 R 11 0 R 12 0 R 13 0 R 15 0 R] >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [16 0 R 17 0 R] >>
+endobj
+5 0 obj
+<< /Length 35 >>
+stream
+BT /F1 12 Tf 10 180 Td (Name) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Length 0 >>
+stream
+
+endstream
+endobj
+7 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (Ada Lovelace) /Rect [60 175 190 195] >>
+endobj
+8 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Btn /T (newsletter) /V /Yes /AS /Yes /Rect [10 150 20 160] /AP << /N << /Yes 6 0 R /Off 6 0 R >> >> >>
+endobj
+9 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Btn /T (terms) /V /Off /AS /Off /Rect [10 130 20 140] /AP << /N << /Yes 6 0 R /Off 6 0 R >> >> >>
+endobj
+10 0 obj
+<< /FT /Btn /Ff 32768 /T (plan) /V /pro /Kids [11 0 R 12 0 R] >>
+endobj
+11 0 obj
+<< /Type /Annot /Subtype /Widget /Parent 10 0 R /AS /Off /Rect [10 110 20 120] /AP << /N << /basic 6 0 R /Off 6 0 R >> >> >>
+endobj
+12 0 obj
+<< /Type /Annot /Subtype /Widget /Parent 10 0 R /AS /pro /Rect [30 110 40 120] /AP << /N << /pro 6 0 R /Off 6 0 R >> >> >>
+endobj
+13 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Ch /Ff 131072 /T (country) /V (DE) /Opt [[(DE) (Germany)] [(FR) (France)]] /Rect [10 80 110 100] >>
+endobj
+14 0 obj
+<< /T (address) /Kids [15 0 R] >>
+endobj
+15 0 obj
+<< /Type /Annot /Subtype /Widget /Parent 14 0 R /FT /Tx /T (city) /V (London) /Rect [10 50 110 70] >>
+endobj
+16 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Sig /T (signature) /Rect [10 150 110 190] >>
+endobj
+17 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Btn /Ff 65536 /T (submit) /Rect [10 110 60 130] >>
+endobj
+xref
+0 18
+0000000000 65535 f 
+0000000009 00000 n 
+0000000158 00000 n 
+0000000221 00000 n 
+0000000452 00000 n 
+0000000547 00000 n 
+0000000632 00000 n 
+0000000729 00000 n 
+0000000839 00000 n 
+0000000995 00000 n 
+0000001146 00000 n 
+0000001227 00000 n 
+0000001368 00000 n 
+0000001507 00000 n 
+0000001661 00000 n 
+0000001711 00000 n 
+0000001829 00000 n 
+0000001928 00000 n 
+trailer
+<< /Size 18 /Root 1 0 R >>
+startxref
+2033
+%%EOF

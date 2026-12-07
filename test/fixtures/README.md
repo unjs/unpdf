@@ -11,6 +11,7 @@ PDF files have been added to the repository for testing purposes. These files ar
 
 - `document.pdf`: two pages of non-embedded `Helvetica` text with runs of spaces; three link annotations with distinct URI actions; on the second page, links to the first page by reference and by page index, and three links that lead nowhere – to a page index past the last page, to the page tree, and to a script; `/Info` and XMP dates
 - `encrypted.pdf`: one page with the text `Top secret`, encrypted with 40-bit RC4 under the user password `secret`
+- `form.pdf`: an AcroForm across two pages – a filled text field beside the label `Name`, a checked and an unchecked checkbox, a radio group with its second button selected, a combo box, and a text field below a parent field on the first page; an unsigned signature field and a push button on the second
 - `hidden-annotation.pdf`: an annotation of the unsupported subtype `/Unsupported` with the invisible flag (`/F 1`) and a visible square annotation
 - `tiling-pattern.pdf`: a 20×20 page filled with a colored tiling pattern whose 10×10 cell is red, so rendering it transforms the pattern with a full `DOMMatrix`
 - `transparency.pdf`: page content that applies a luminosity soft mask (`/SMask` in `/ExtGState`), forcing PDF.js to request an intermediate canvas from the document-level canvas factory

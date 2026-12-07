@@ -8,6 +8,7 @@ const fixtures: Record<string, () => Uint8Array> = {
   'cjk-predefined-cmap.pdf': buildCJKPredefinedCMap,
   'document.pdf': buildDocument,
   'encrypted.pdf': buildEncrypted,
+  'form.pdf': buildForm,
   'hidden-annotation.pdf': buildHiddenAnnotation,
   'image-decoders.pdf': buildImageDecoders,
   'images.pdf': buildImages,
@@ -177,6 +178,31 @@ function buildEncrypted(): Uint8Array {
   function hex(data: string) {
     return Array.from(data, (char) => char.charCodeAt(0).toString(16).padStart(2, '0')).join('')
   }
+}
+
+function buildForm(): Uint8Array {
+  const widget = '/Type /Annot /Subtype /Widget'
+  const appearance = (state: string) => `/AP << /N << /${state} 6 0 R /Off 6 0 R >> >>`
+
+  return serializePDF([
+    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R 8 0 R 9 0 R 10 0 R 13 0 R 14 0 R 16 0 R 17 0 R] /DA (/Helv 0 Tf 0 g) >> >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 5 0 R /Annots [7 0 R 8 0 R 9 0 R 11 0 R 12 0 R 13 0 R 15 0 R] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [16 0 R 17 0 R] >>',
+    stream('', 'BT /F1 12 Tf 10 180 Td (Name) Tj ET'),
+    stream('/Type /XObject /Subtype /Form /BBox [0 0 10 10]', ''),
+    `<< ${widget} /FT /Tx /T (name) /V (Ada Lovelace) /Rect [60 175 190 195] >>`,
+    `<< ${widget} /FT /Btn /T (newsletter) /V /Yes /AS /Yes /Rect [10 150 20 160] ${appearance('Yes')} >>`,
+    `<< ${widget} /FT /Btn /T (terms) /V /Off /AS /Off /Rect [10 130 20 140] ${appearance('Yes')} >>`,
+    '<< /FT /Btn /Ff 32768 /T (plan) /V /pro /Kids [11 0 R 12 0 R] >>',
+    `<< ${widget} /Parent 10 0 R /AS /Off /Rect [10 110 20 120] ${appearance('basic')} >>`,
+    `<< ${widget} /Parent 10 0 R /AS /pro /Rect [30 110 40 120] ${appearance('pro')} >>`,
+    `<< ${widget} /FT /Ch /Ff 131072 /T (country) /V (DE) /Opt [[(DE) (Germany)] [(FR) (France)]] /Rect [10 80 110 100] >>`,
+    '<< /T (address) /Kids [15 0 R] >>',
+    `<< ${widget} /Parent 14 0 R /FT /Tx /T (city) /V (London) /Rect [10 50 110 70] >>`,
+    `<< ${widget} /FT /Sig /T (signature) /Rect [10 150 110 190] >>`,
+    `<< ${widget} /FT /Btn /Ff 65536 /T (submit) /Rect [10 110 60 130] >>`,
+  ])
 }
 
 function buildHiddenAnnotation(): Uint8Array {

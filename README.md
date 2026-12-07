@@ -8,7 +8,7 @@ Ships with a serverless build of Mozilla's [PDF.js](https://github.com/mozilla/p
 
 - 🏗️ Works in Node.js 24+, Bun, browsers, and serverless environments ([Cloudflare Workers example](./examples/cloudflare))
 - 🪭 Includes serverless build of PDF.js ([`unpdf/pdfjs`](#how-it-works))
-- 💬 Extract [text](#extract-text), [images as PNG](#extract-images-as-png), links, the outline, [embedded files](#read-embedded-files), and metadata – no native dependencies
+- 💬 Extract [text](#extract-text), [images as PNG](#extract-images-as-png), links, the outline, [embedded files](#read-embedded-files), [form fields](#read-filled-in-form-fields), and metadata – no native dependencies
 - 🖼️ [Render pages as PNG, JPEG, or WebP](#render-a-page-as-an-image)
 - 🔍 [Spot scanned pages](#spot-scanned-pages) before sending them to OCR
 - 🧱 Opt-in to a [custom PDF.js build](#custom-pdfjs-build)
@@ -116,6 +116,17 @@ const invoice = attachments.find((attachment) => attachment.filename === 'factur
 const xml = invoice && new TextDecoder().decode(invoice.data)
 ```
 
+### Read Filled-In Form Fields
+
+The values filled into a form are not part of a page's text, so `extractText` leaves them out:
+
+```ts
+import { extractFormFields } from 'unpdf'
+
+const fields = await extractFormFields(pdf)
+const values = Object.fromEntries(fields.map((field) => [field.name, field.value]))
+```
+
 ### Process Untrusted PDFs
 
 PDF.js does not execute scripts embedded in PDFs, but resource limits are your job:
@@ -197,6 +208,14 @@ Extracts the files embedded in the document, each with its `filename`, `descript
 
 ```ts
 function extractAttachments(source): Promise<Attachment[]>
+```
+
+### `extractFormFields`
+
+Extracts the fields of an AcroForm, each with its fully qualified `name`, `type`, `value`, and `pageNumber`. `value` is the text of a text field, the export value of a checked checkbox or the selected radio button (`'Off'` without), or the first selected option of a combo or list box. It is `null` for a box without a selection, a push button, and a signature.
+
+```ts
+function extractFormFields(source): Promise<FormField[]>
 ```
 
 ### `extractImages`
