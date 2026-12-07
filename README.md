@@ -8,7 +8,7 @@ Ships with a serverless build of Mozilla's [PDF.js](https://github.com/mozilla/p
 
 - 🏗️ Works in Node.js 24+, Bun, browsers, and serverless environments ([Cloudflare Workers example](./examples/cloudflare))
 - 🪭 Includes serverless build of PDF.js ([`unpdf/pdfjs`](#how-it-works))
-- 💬 Extract [text](#extract-text), [images as PNG](#extract-images-as-png), links, the outline, and metadata – no native dependencies
+- 💬 Extract [text](#extract-text), [images as PNG](#extract-images-as-png), links, the outline, [embedded files](#read-embedded-files), and metadata – no native dependencies
 - 🖼️ [Render pages as PNG, JPEG, or WebP](#render-a-page-as-an-image)
 - 🔍 [Spot scanned pages](#spot-scanned-pages) before sending them to OCR
 - 🧱 Opt-in to a [custom PDF.js build](#custom-pdfjs-build)
@@ -104,6 +104,18 @@ const scannedPageNumbers = pages
   .map((page) => page.pageNumber)
 ```
 
+### Read Embedded Files
+
+E-invoices such as ZUGFeRD and Factur-X carry their XML as a file embedded in the PDF:
+
+```ts
+import { extractAttachments } from 'unpdf'
+
+const attachments = await extractAttachments(pdf)
+const invoice = attachments.find((attachment) => attachment.filename === 'factur-x.xml')
+const xml = invoice && new TextDecoder().decode(invoice.data)
+```
+
 ### Process Untrusted PDFs
 
 PDF.js does not execute scripts embedded in PDFs, but resource limits are your job:
@@ -177,6 +189,14 @@ Extracts the outline, the bookmarks of a document, as a tree: each entry has its
 
 ```ts
 function extractOutline(source): Promise<OutlineItem[]>
+```
+
+### `extractAttachments`
+
+Extracts the files embedded in the document, each with its `filename`, `description` (empty without), and `data`. Files attached to an annotation on a page are left out.
+
+```ts
+function extractAttachments(source): Promise<Attachment[]>
 ```
 
 ### `extractImages`

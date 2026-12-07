@@ -1,5 +1,6 @@
 // Inlined by the `?bytes` plugin, since workerd can't read the fixtures from the host file system.
 import annotationImagePDF from './fixtures/annotation-image.pdf?bytes'
+import attachmentsPDF from './fixtures/attachments.pdf?bytes'
 import cjkPredefinedCMapPDF from './fixtures/cjk-predefined-cmap.pdf?bytes'
 import documentPDF from './fixtures/document.pdf?bytes'
 import encryptedPDF from './fixtures/encrypted.pdf?bytes'
@@ -17,6 +18,7 @@ import unpaintedImagesPDF from './fixtures/unpainted-images.pdf?bytes'
 
 type FixtureName =
   | 'annotation-image.pdf'
+  | 'attachments.pdf'
   | 'cjk-predefined-cmap.pdf'
   | 'document.pdf'
   | 'encrypted.pdf'
@@ -34,6 +36,7 @@ type FixtureName =
 
 const fixtures: Record<FixtureName, Uint8Array> = {
   'annotation-image.pdf': annotationImagePDF,
+  'attachments.pdf': attachmentsPDF,
   'cjk-predefined-cmap.pdf': cjkPredefinedCMapPDF,
   'document.pdf': documentPDF,
   'encrypted.pdf': encryptedPDF,

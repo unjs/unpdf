@@ -1,0 +1,47 @@
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R (notes.txt) 6 0 R (missing.txt) 8 0 R] >> >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] >>
+endobj
+4 0 obj
+<< /Type /Filespec /F (factur-x.xml) /UF (factur-x.xml) /Desc (Invoice data) /EF << /F 5 0 R >> >>
+endobj
+5 0 obj
+<< /Type /EmbeddedFile /Subtype /text#2Fxml /Length 21 >>
+stream
+<invoice>42</invoice>
+endstream
+endobj
+6 0 obj
+<< /Type /Filespec /F (notes.txt) /EF << /F 7 0 R >> >>
+endobj
+7 0 obj
+<< /Type /EmbeddedFile /Length 4 >>
+stream
+Paid
+endstream
+endobj
+8 0 obj
+<< /Type /Filespec /F (missing.txt) >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000160 00000 n 
+0000000217 00000 n 
+0000000288 00000 n 
+0000000402 00000 n 
+0000000514 00000 n 
+0000000585 00000 n 
+0000000658 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+712
+%%EOF

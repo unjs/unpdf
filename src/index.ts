@@ -1,4 +1,6 @@
 export type { Bounds } from './_internal/operator-list'
+export { extractAttachments } from './attachments'
+export type { Attachment } from './attachments'
 export { extractImages, renderPageAsImage } from './image'
 export type { ExtractedImage, ExtractImagesOptions, RenderPageAsImageOptions } from './image'
 export { registerImageDecoders } from './image-decoders'

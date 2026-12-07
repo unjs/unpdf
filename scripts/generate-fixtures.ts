@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 const fixtures: Record<string, () => Uint8Array> = {
   'annotation-image.pdf': buildAnnotationImage,
+  'attachments.pdf': buildAttachments,
   'cjk-predefined-cmap.pdf': buildCJKPredefinedCMap,
   'document.pdf': buildDocument,
   'encrypted.pdf': buildEncrypted,
@@ -31,6 +32,19 @@ function buildAnnotationImage(): Uint8Array {
     stream('', ''),
     '<< /Type /Annot /Subtype /Stamp /Rect [50 60 150 110] /F 4 /AP << /N 6 0 R >> >>',
     stream('/Type /XObject /Subtype /Form /BBox [0 0 1 1] /Matrix [0 1 -1 0 0 0]', appearance),
+  ])
+}
+
+function buildAttachments(): Uint8Array {
+  return serializePDF([
+    '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R (notes.txt) 6 0 R (missing.txt) 8 0 R] >> >> >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] >>',
+    '<< /Type /Filespec /F (factur-x.xml) /UF (factur-x.xml) /Desc (Invoice data) /EF << /F 5 0 R >> >>',
+    stream('/Type /EmbeddedFile /Subtype /text#2Fxml', '<invoice>42</invoice>'),
+    '<< /Type /Filespec /F (notes.txt) /EF << /F 7 0 R >> >>',
+    stream('/Type /EmbeddedFile', 'Paid'),
+    '<< /Type /Filespec /F (missing.txt) >>',
   ])
 }
 
