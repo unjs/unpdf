@@ -74,6 +74,13 @@ describe('extractImages', () => {
     await pdf.loadingTask.destroy()
   })
 
+  it('shares the data of an image between its paints', async () => {
+    const images = await extractImages(await getPDF('scanned-pages.pdf'), 1)
+
+    expect(images).toHaveLength(4)
+    expect(new Set(images.map((image) => image.data)).size).toBe(1)
+  })
+
   it('encodes images as 8-bit RGBA PNGs with format png', async () => {
     const images = await extractImages(await getPDF('images.pdf'), 1, { format: 'png' })
 

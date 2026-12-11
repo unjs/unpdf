@@ -19,7 +19,10 @@ export interface ExtractImagesOptions {
 }
 
 export interface ExtractedImage {
-  /** RGBA pixels, four bytes per pixel, row by row from the top – or PNG bytes with `format: 'png'`. */
+  /**
+   * RGBA pixels, four bytes per pixel, row by row from the top – or PNG bytes
+   * with `format: 'png'`. Paints of the same image share one buffer.
+   */
   data: Uint8Array
   width: number
   height: number
@@ -71,6 +74,10 @@ export async function extractImages(
       const { ImageKind, OPS } = await getResolvedPDFJS()
 
       const images: ExtractedImage[] = []
+      // PDF.js decodes an image once however often a page paints it, so its
+      // converted data is shared too – else a large image painted many times
+      // would cost its pixels once per paint.
+      const dataByKey = new Map<string, Uint8Array>()
 
       for (const { fn, args, transform, isVisible } of walkOperatorList(
         operatorList,
@@ -101,14 +108,22 @@ export async function extractImages(
           continue
         }
 
-        const pixels = toRGBA(image, fn === OPS.paintImageMaskXObject, ImageKind)
-        if (!pixels) {
-          continue
+        let data = key === null ? undefined : dataByKey.get(key)
+        if (!data) {
+          const pixels = toRGBA(image, fn === OPS.paintImageMaskXObject, ImageKind)
+          if (!pixels) {
+            continue
+          }
+
+          data =
+            options.format === 'png' ? await encodePNG(pixels, image.width, image.height) : pixels
+          if (key !== null) {
+            dataByKey.set(key, data)
+          }
         }
 
         images.push({
-          data:
-            options.format === 'png' ? await encodePNG(pixels, image.width, image.height) : pixels,
+          data,
           width: image.width,
           height: image.height,
           key,
