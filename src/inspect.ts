@@ -111,9 +111,9 @@ function countCharacters(text: string): number {
 }
 
 /**
- * Computes the fraction of a view box the union of boxes covers, exactly: cuts
- * the view box into vertical slabs at every box edge and merges the vertical
- * extents of the boxes spanning each slab.
+ * Computes the fraction of a view box the union of boxes covers, exactly, in
+ * O(n log n) time: sweeps a line from left to right and keeps the length it
+ * crosses covered in a segment tree over the boxes' y coordinates.
  */
 function getCoverage(boxes: Bounds[], view: number[]): number {
   const [viewX0, viewY0, viewX1, viewY1] = view as [number, number, number, number]
@@ -130,28 +130,66 @@ function getCoverage(boxes: Bounds[], view: number[]): number {
       y1: Math.min(box.y + box.height, viewY1),
     }))
     .filter((box) => box.x0 < box.x1 && box.y0 < box.y1)
-  const edges = [...new Set(clippedBoxes.flatMap((box) => [box.x0, box.x1]))].sort((a, b) => a - b)
+  if (clippedBoxes.length === 0) {
+    return 0
+  }
 
-  let area = 0
+  // Box edges on the vertical axis, bounding the leaves of the segment tree.
+  const ys = [...new Set(clippedBoxes.flatMap((box) => [box.y0, box.y1]))].sort((a, b) => a - b)
+  const yIndices = new Map(ys.map((y, index) => [y, index]))
+  const intervalCount = ys.length - 1
+  // Per node: how many boxes span its whole range, and the length covered within it.
+  const spanCounts = new Int32Array(4 * intervalCount)
+  const coveredLengths = new Float64Array(4 * intervalCount)
 
-  for (let i = 0; i < edges.length - 1; i++) {
-    const left = edges[i]!
-    const right = edges[i + 1]!
-    const spans = clippedBoxes
-      .filter((box) => box.x0 <= left && box.x1 >= right)
-      .sort((a, b) => a.y0 - b.y0)
-
-    let coveredHeight = 0
-    let coveredTop = -Infinity
-    for (const { y0, y1 } of spans) {
-      const start = Math.max(y0, coveredTop)
-      if (y1 > start) {
-        coveredHeight += y1 - start
-        coveredTop = y1
-      }
+  // Adds `delta` to the box count over the intervals `from` to `to`, exclusive,
+  // below the node that holds the intervals `low` to `high`.
+  const update = (
+    node: number,
+    low: number,
+    high: number,
+    from: number,
+    to: number,
+    delta: number,
+  ): void => {
+    if (to <= low || high <= from) {
+      return
     }
 
-    area += coveredHeight * (right - left)
+    if (from <= low && high <= to) {
+      spanCounts[node]! += delta
+    } else {
+      const middle = (low + high) >> 1
+      update(2 * node, low, middle, from, to, delta)
+      update(2 * node + 1, middle, high, from, to, delta)
+    }
+
+    coveredLengths[node] =
+      spanCounts[node]! > 0
+        ? ys[high]! - ys[low]!
+        : high - low === 1
+          ? 0
+          : coveredLengths[2 * node]! + coveredLengths[2 * node + 1]!
+  }
+
+  const events = clippedBoxes
+    .flatMap((box) => {
+      const from = yIndices.get(box.y0)!
+      const to = yIndices.get(box.y1)!
+      return [
+        { x: box.x0, from, to, delta: 1 },
+        { x: box.x1, from, to, delta: -1 },
+      ]
+    })
+    .sort((a, b) => a.x - b.x)
+
+  let area = 0
+  let previousX = events[0]!.x
+
+  for (const { x, from, to, delta } of events) {
+    area += coveredLengths[1]! * (x - previousX)
+    update(1, 0, intervalCount, from, to, delta)
+    previousX = x
   }
 
   return area / viewArea
