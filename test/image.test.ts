@@ -57,6 +57,56 @@ describe('renderPageAsImage', () => {
     ).rejects.toThrow('Invalid canvas size')
   })
 
+  it('rejects a page that renders to more pixels than maxCanvasPixels', async () => {
+    await expect(
+      renderPageAsImage(await getPDF('pdflatex-image.pdf'), 1, {
+        canvasImport: () => import('@napi-rs/canvas'),
+        maxCanvasPixels: 100,
+      }),
+    ).rejects.toThrow('Page 1 renders to')
+  })
+
+  it('rejects a page beyond the default maxCanvasPixels', async () => {
+    await expect(
+      renderPageAsImage(await getPDF('pdflatex-image.pdf'), 1, {
+        canvasImport: () => import('@napi-rs/canvas'),
+        scale: 10,
+      }),
+    ).rejects.toThrow('Page 1 renders to')
+  })
+
+  it('renders a page whose canvas fills maxCanvasPixels exactly', async () => {
+    const result = await renderPageAsImage(await getPDF('scanned-pages.pdf'), 3, {
+      canvasImport: () => import('@napi-rs/canvas'),
+      maxCanvasPixels: 200 * 100,
+    })
+
+    expect(Array.from(result.subarray(0, 8))).toEqual(PNG_SIGNATURE)
+  })
+
+  it('counts the intermediate canvases of a soft mask against maxCanvasPixels', async () => {
+    // The 200×200 page alone fits, but not beside its soft mask canvases.
+    await expect(
+      renderPageAsImage(await getPDF('transparency.pdf'), 1, {
+        canvasImport: () => import('@napi-rs/canvas'),
+        maxCanvasPixels: 200 * 200,
+      }),
+    ).rejects.toThrow('canvas pixels at once')
+  })
+
+  it('applies the maxCanvasPixels of a later render on the same proxy', async () => {
+    const pdf = await getDocumentProxy(await getPDF('transparency.pdf'))
+    const render = (maxCanvasPixels?: number) =>
+      renderPageAsImage(pdf, 1, { canvasImport: () => import('@napi-rs/canvas'), maxCanvasPixels })
+
+    try {
+      await render()
+      await expect(render(200 * 200)).rejects.toThrow('canvas pixels at once')
+    } finally {
+      await pdf.loadingTask.destroy()
+    }
+  })
+
   it('renders with @napi-rs/canvas when a DOM shim defines `document`', async () => {
     // Forget the canvas module earlier tests shared with PDF.js.
     vi.stubGlobal(Symbol.for('unpdf.canvasModule'), undefined)

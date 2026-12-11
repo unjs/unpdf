@@ -233,7 +233,7 @@ function extractImages(
 
 ### `renderPageAsImage`
 
-Renders a page as image bytes, or as a data URL with `toDataURL: true`. `width` or `height` scale the page to that size.
+Renders a page as image bytes, or as a data URL with `toDataURL: true`. `width` or `height` scale the page to that size. A render throws once its canvases would hold more than `maxCanvasPixels` (~33.5 MP) at once. PDF.js draws soft masks and transparency groups into extra canvases of up to page size, so a page far below the cap can still throw when it nests many groups or uses many soft masks. Renders running at once on one document pool their caps, so their canvases together may hold the sum. Pass `Infinity` to lift the cap.
 
 ```ts
 function renderPageAsImage(
@@ -244,6 +244,7 @@ function renderPageAsImage(
     scale?: number // Default: 1
     width?: number
     height?: number
+    maxCanvasPixels?: number // Default: 33_554_432
     format?: 'png' | 'jpeg' | 'webp' // Default: 'png'
     quality?: number // From 0 to 1, for JPEG and WebP
     toDataURL?: boolean

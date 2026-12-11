@@ -1,13 +1,20 @@
 import type { PDFDocumentProxy, PDFPageProxy } from 'unpdf/pdfjs'
 import type * as PDFJS from 'unpdf/pdfjs'
-import type { PDFCanvasFactory } from './_internal/canvas'
+import type { CanvasAndContext, PDFCanvasFactory } from './_internal/canvas'
 import type { Bounds } from './_internal/operator-list'
 import type { DocumentSource } from './utils'
-import { injectCanvasConstructors, resolveCanvasModule } from './_internal/canvas'
+import {
+  injectCanvasConstructors,
+  limitCanvasPixels,
+  resolveCanvasModule,
+} from './_internal/canvas'
 import { getUnitSquareBounds, walkOperatorList } from './_internal/operator-list'
 import { encodePNG } from './_internal/png'
 import { registerImageDecoders } from './image-decoders'
 import { getResolvedPDFJS, isNode, withDocument } from './utils'
+
+// 128 MiB of RGBA.
+const DEFAULT_MAX_CANVAS_PIXELS = 2 ** 25
 
 export interface ExtractImagesOptions {
   /**
@@ -147,6 +154,16 @@ export interface RenderPageAsImageOptions {
   scale?: number
   width?: number
   height?: number
+  /**
+   * Most pixels the canvases of a render may hold at once – the page's own and
+   * the intermediate ones PDF.js draws soft masks and transparency groups into
+   * – pooled with the other renders running on the document. A page's declared
+   * size and nesting set them, so a tiny PDF can otherwise allocate gigabytes.
+   * Renders beyond it throw; pass `Infinity` to lift it.
+   *
+   * @default 33_554_432
+   */
+  maxCanvasPixels?: number
   /** @default 'png' */
   format?: 'png' | 'jpeg' | 'webp'
   /** Encoder quality from 0 to 1, for `jpeg` and `webp` only. */
@@ -193,12 +210,22 @@ export async function renderPageAsImage(
     }
 
     const viewport = page.getViewport({ scale })
+    const { maxCanvasPixels = DEFAULT_MAX_CANVAS_PIXELS } = options
+    // Negated, so a size of `NaN` throws too.
+    if (!(viewport.width * viewport.height <= maxCanvasPixels)) {
+      throw new Error(
+        `Page ${pageNumber} renders to ${Math.round(viewport.width)}×${Math.round(viewport.height)} pixels, more than maxCanvasPixels (${maxCanvasPixels}).`,
+      )
+    }
+
     // The document's own factory, which also serves the intermediate canvases
     // of soft masks and transparency groups while rendering.
     const canvasFactory = pdf.canvasFactory as PDFCanvasFactory
-    const canvasAndContext = canvasFactory.create(viewport.width, viewport.height)
+    const endCanvasPixelLimit = limitCanvasPixels(canvasFactory, maxCanvasPixels)
+    let canvasAndContext: CanvasAndContext | undefined
 
     try {
+      canvasAndContext = canvasFactory.create(viewport.width, viewport.height)
       const { canvas } = canvasAndContext
       await page.render({ canvas: canvas as HTMLCanvasElement, viewport }).promise
 
@@ -231,7 +258,10 @@ export async function renderPageAsImage(
 
       return new Uint8Array(await blob.arrayBuffer())
     } finally {
-      canvasFactory.destroy(canvasAndContext)
+      if (canvasAndContext) {
+        canvasFactory.destroy(canvasAndContext)
+      }
+      endCanvasPixelLimit()
     }
   })
 }
