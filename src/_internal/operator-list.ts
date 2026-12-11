@@ -46,8 +46,12 @@ export function* walkOperatorList(
 ): Generator<Operation> {
   const stateStack: GraphicsState[] = []
   let state: GraphicsState = { transform: IDENTITY_MATRIX, textRenderingMode: 0 }
+  // Counters beside the stacks keep the visibility check constant-time however
+  // deep a document nests groups and marked content.
   const softMaskGroupFlags: boolean[] = []
+  let softMaskGroupCount = 0
   const contentVisibilityFlags: boolean[] = []
+  let hiddenContentCount = 0
 
   for (let i = 0; i < operatorList.fnArray.length; i++) {
     const fn = operatorList.fnArray[i]!
@@ -77,23 +81,27 @@ export function* walkOperatorList(
     } else if (fn === ops.setTextRenderingMode) {
       state = { ...state, textRenderingMode: args[0] }
     } else if (fn === ops.beginGroup) {
-      softMaskGroupFlags.push(Boolean(args[0]?.smask))
+      const isSoftMask = Boolean(args[0]?.smask)
+      softMaskGroupFlags.push(isSoftMask)
+      softMaskGroupCount += Number(isSoftMask)
     } else if (fn === ops.endGroup) {
-      softMaskGroupFlags.pop()
+      softMaskGroupCount -= Number(softMaskGroupFlags.pop() ?? false)
     } else if (fn === ops.beginMarkedContent) {
       contentVisibilityFlags.push(true)
     } else if (fn === ops.beginMarkedContentProps) {
       const [tag, properties] = args
-      contentVisibilityFlags.push(tag !== 'OC' || optionalContentConfig.isVisible(properties))
+      const isVisible = tag !== 'OC' || optionalContentConfig.isVisible(properties)
+      contentVisibilityFlags.push(isVisible)
+      hiddenContentCount += Number(!isVisible)
     } else if (fn === ops.endMarkedContent) {
-      contentVisibilityFlags.pop()
+      hiddenContentCount -= Number(!(contentVisibilityFlags.pop() ?? true))
     }
 
-    if (softMaskGroupFlags.includes(true)) {
+    if (softMaskGroupCount > 0) {
       continue
     }
 
-    yield { fn, args, ...state, isVisible: !contentVisibilityFlags.includes(false) }
+    yield { fn, args, ...state, isVisible: hiddenContentCount === 0 }
   }
 }
 
