@@ -135,6 +135,7 @@ PDF.js does not execute scripts embedded in PDFs, but resource limits are your j
 - **Page fan-out:** `extractText`, `extractTextItems`, `extractLinks`, `extractLinkItems`, and `inspectPages` process all pages in one call – cap them with `pages`, e.g. `pages: Array.from({ length: 50 }, (_, index) => index + 1)` for the first 50.
 - **Embedded files:** `extractAttachments` decompresses every embedded file into memory, and a PDF of 500 KB can hold a file that expands to 500 MB.
 - **Timeouts:** racing a call against a timeout does not stop parsing – in Node.js, run extraction in a [worker thread](https://nodejs.org/api/worker_threads.html) and terminate it after a deadline.
+- **Memory:** `maxImageSize` caps each image, not their sum, and the `resourceLimits` of a worker thread cap only the JavaScript heap – decoded images and `@napi-rs/canvas` canvases live outside it. Cap memory per process instead, such as in a child process or a container with a memory limit.
 
 ## API
 
