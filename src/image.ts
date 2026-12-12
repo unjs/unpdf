@@ -13,7 +13,7 @@ import { encodePNG } from './_internal/png'
 import { registerImageDecoders } from './image-decoders'
 import { getResolvedPDFJS, isNode, withDocument } from './utils'
 
-// 128 MiB of RGBA.
+// The PDF.js viewer's default for `maxCanvasPixels`, 128 MiB of RGBA.
 const DEFAULT_MAX_CANVAS_PIXELS = 2 ** 25
 
 export interface ExtractImagesOptions {
