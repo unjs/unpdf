@@ -12,6 +12,7 @@ const fixtures: Record<string, () => Uint8Array> = {
   'hidden-annotation.pdf': buildHiddenAnnotation,
   'image-decoders.pdf': buildImageDecoders,
   'images.pdf': buildImages,
+  'large-jpeg2000.pdf': buildLargeJPEG2000,
   'outline.pdf': buildOutline,
   'scanned-pages.pdf': buildScannedPages,
   'standard-font.pdf': buildStandardFont,
@@ -272,6 +273,27 @@ function buildImages(): Uint8Array {
     stream(
       '/Type /XObject /Subtype /Image /Width 10 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 1',
       gray,
+    ),
+  ])
+}
+
+function buildLargeJPEG2000(): Uint8Array {
+  // Mid-gray throughout, a lossless codestream encoded by OpenJPEG, with the
+  // resolution levels a decoder can stop at for a smaller image.
+  const jpx =
+    '\xFF\x4F\xFF\x51\x00\x29\x00\x00\x00\x00\x10\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00' +
+    '\x00\x00\x10\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x07\x01\x01\xFF\x52\x00' +
+    '\x0C\x00\x00\x00\x01\x00\x01\x08\x00\x00\x01\xFF\x5C\x00\x07\x40\x40\x48\x48\x50\xFF\x90\x00\x0A' +
+    '\x00\x00\x00\x00\x00\x10\x00\x01\xFF\x93\x80\x80\xFF\xD9'
+
+  return serializePDF([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /XObject << /Jpx1 5 0 R >> >> /Contents 4 0 R >>',
+    stream('', 'q 200 0 0 100 0 50 cm /Jpx1 Do Q'),
+    stream(
+      '/Type /XObject /Subtype /Image /Width 4096 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /JPXDecode',
+      jpx,
     ),
   ])
 }

@@ -24,6 +24,12 @@ const patches: Record<string, string> = {
   // next `cleanup` to get it. A newer module promise, or a failure from a loader
   // registered before the attempt, stays cached.
   'this.#modulePromise = Promise.race([\n        promise,\n        ImageDecoder({\n          warn,\n          instantiateWasm: this.#instantiateWasm.bind(this, resolve),\n        }),\n      ]);': `{ const hasLoader = Boolean(globalThis[Symbol.for("unpdf.loadImageDecoder")]); const modulePromise = Promise.race([promise, ImageDecoder({ warn, instantiateWasm: this.#instantiateWasm.bind(this, resolve) })]).then(module => { if (!module && !hasLoader && this.#modulePromise === modulePromise) this.#modulePromise = null; return module; }); this.#modulePromise = modulePromise; }`,
+  // PDF.js scales JPEG 2000 images down to the largest canvas the runtime can
+  // create. Without a 2D `OffscreenCanvas`, as in Node.js, its probes all fail,
+  // which it takes for a limit of 2048 pixels a side. The limit that replaces it
+  // leaves half of the default `maxCanvasPixels` for the page an image is drawn on.
+  'static _areGoodDims(width, height) {\n    try {':
+    'static _areGoodDims(width, height) {\n    try {\n      if (typeof OffscreenCanvas === "undefined" || !new OffscreenCanvas(1, 1).getContext("2d")) return width * height <= 2 ** 24;',
   // Route the `Uint8Array` method calls to the ponyfills `routeToPonyfills` injects.
   'data.toBase64()': 'unpdfToBase64(data)',
   'hashOriginal.toHex(),\n      hashModified?.toHex() ?? null,':
