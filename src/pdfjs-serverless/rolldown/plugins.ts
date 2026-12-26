@@ -24,6 +24,12 @@ const patches: Record<string, string> = {
   // next `cleanup` to get it. A newer module promise, or a failure from a loader
   // registered before the attempt, stays cached.
   'this.#modulePromise = Promise.race([\n        promise,\n        ImageDecoder({\n          warn,\n          instantiateWasm: this.#instantiateWasm.bind(this, resolve),\n        }),\n      ]);': `{ const hasLoader = Boolean(globalThis[Symbol.for("unpdf.loadImageDecoder")]); const modulePromise = Promise.race([promise, ImageDecoder({ warn, instantiateWasm: this.#instantiateWasm.bind(this, resolve) })]).then(module => { if (!module && !hasLoader && this.#modulePromise === modulePromise) this.#modulePromise = null; return module; }); this.#modulePromise = modulePromise; }`,
+  // PDF.js scales JPEG 2000 images down to the largest canvas the runtime can
+  // create. Without a 2D `OffscreenCanvas` to probe, limit only the area and leave
+  // a single side at PDF.js' own upper bound. A Cloudflare Worker has 128 MB of
+  // memory, and decoding takes over 12 bytes per color pixel.
+  'static _guessMax(start, end, tolerance, defaultHeight) {':
+    'static _guessMax(start, end, tolerance, defaultHeight) { if (!this._areGoodDims(1, 1)) return defaultHeight ? end : navigator.userAgent === "Cloudflare-Workers" ? 2048 : 4096;',
   // Route the `Uint8Array` method calls to the ponyfills `routeToPonyfills` injects.
   'data.toBase64()': 'unpdfToBase64(data)',
   'hashOriginal.toHex(),\n      hashModified?.toHex() ?? null,':

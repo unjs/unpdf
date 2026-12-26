@@ -17,6 +17,7 @@ PDF files have been added to the repository for testing purposes. These files ar
 - `transparency.pdf`: page content that applies a luminosity soft mask (`/SMask` in `/ExtGState`), forcing PDF.js to request an intermediate canvas from the document-level canvas factory
 - `cjk-predefined-cmap.pdf`: a non-embedded CID font encoded via the predefined `UniJIS-UCS2-H` CMap and no `/ToUnicode`, so its text only extracts once PDF.js can load the CMap data
 - `image-decoders.pdf`: a 16×4 CCITT Group 4 image and a 2×1 lossless JPEG 2000 image with known pixel values, one for each WASM module PDF.js decodes images with – JBIG2 shares the CCITT module
+- `large-jpeg2000.pdf`: one mid-gray JPEG 2000 image per page – 8192×2, 4200×4200, and 4096×4096 – each with three resolution levels, around the size limits PDF.js and unpdf set for a runtime without a 2D `OffscreenCanvas`
 - `standard-font.pdf`: the non-embedded standard 14 font `Helvetica`
 - `images.pdf`: one image per PDF.js paint operation – a 2×1 RGB image XObject, a 2×2 RGB inline image drawn rotated by 90°, a 3×2 image mask inside a form XObject with a translating `/Matrix`, and a 10×2 1-bit gray image XObject – each with known pixel values
 - `outline.pdf`: three blank pages under an outline of four top-level entries – one with an explicit destination and a child with a named destination, one with a URI action, one with a go-to action, and one without a target

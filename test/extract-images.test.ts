@@ -113,6 +113,26 @@ describe('extractImages', () => {
     ])
   })
 
+  it('extracts a JPEG 2000 image 8192 pixels wide in full size', async () => {
+    const images = await extractImages(await getPDF('large-jpeg2000.pdf'), 1)
+
+    expect(images.map(({ width, height }) => ({ width, height }))).toEqual([
+      { width: 8192, height: 2 },
+    ])
+  })
+
+  it('scales a JPEG 2000 image down only beyond the pixel limit, even after a larger image', async () => {
+    const pdf = await getDocumentProxy(await getPDF('large-jpeg2000.pdf'))
+    const widths = []
+    for (const pageNumber of [2, 3]) {
+      const [image] = await extractImages(pdf, pageNumber)
+      widths.push(image!.width)
+    }
+    await pdf.loadingTask.destroy()
+
+    expect(widths).toEqual(isWorkerd ? [1050, 2048] : [2100, 4096])
+  })
+
   it.skipIf(isWorkerd)('encodes PNGs that decode to the pixels of each image', async () => {
     const { createCanvas, loadImage } = await import('@napi-rs/canvas')
     const images = await extractImages(await getPDF('images.pdf'), 1, { format: 'png' })
