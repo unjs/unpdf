@@ -55,8 +55,9 @@ interface PDFJSImageData {
  * turns into a solid fill, is skipped.
  *
  * @remarks
- * Outside of browsers, the sides of a JPEG 2000 image of more than about 16
- * megapixels are halved until it fits.
+ * Outside of browsers, a large JPEG 2000 image has its sides halved until it
+ * fits a pixel limit, or is skipped if it was saved without enough resolution
+ * levels.
  *
  * A caller-supplied document proxy created with `isOffscreenCanvasSupported`
  * or `isImageDecoderSupported` (both on by default outside of Node.js) hands

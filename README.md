@@ -131,7 +131,7 @@ const values = Object.fromEntries(fields.map((field) => [field.name, field.value
 
 PDF.js does not execute scripts embedded in PDFs, but resource limits are your job:
 
-- **Image decoding:** `maxImageSize` is unlimited by default – pass e.g. `getDocumentProxy(data, { maxImageSize: 16_777_216 })` (~16 MP) so a single declared image cannot allocate gigabytes.
+- **Image decoding:** `maxImageSize` is unlimited by default – pass e.g. `getDocumentProxy(data, { maxImageSize: 16_777_216 })` (~16.8 MP) so a single declared image cannot allocate gigabytes.
 - **Page fan-out:** `extractText`, `extractTextItems`, `extractLinks`, `extractLinkItems`, and `inspectPages` process all pages in one call – cap them with `pages`, e.g. `pages: Array.from({ length: 50 }, (_, index) => index + 1)` for the first 50.
 - **Embedded files:** `extractAttachments` decompresses every embedded file into memory, and a PDF of 500 KB can hold a file that expands to 500 MB.
 - **Timeouts:** racing a call against a timeout does not stop parsing – in Node.js, run extraction in a [worker thread](https://nodejs.org/api/worker_threads.html) and terminate it after a deadline.
@@ -223,6 +223,8 @@ function extractFormFields(source): Promise<FormField[]>
 ### `extractImages`
 
 Extracts the images painted on a page – image XObjects, inline images, and image masks – as RGBA pixels or PNG bytes, each with its `width` and `height` in pixels and its `bounds` in PDF space.
+
+Outside of browsers, a JPEG 2000 image of more than ~16.8 MP comes out scaled down, its sides halved until it fits, or is skipped if it was saved without enough resolution levels. The limit is ~4.2 MP in Cloudflare Workers, which have only 128 MB of memory. It also applies to the images `renderPageAsImage` draws. To raise it, pass `canvasMaxAreaInBytes`, four bytes per pixel, e.g. `getDocumentProxy(data, { canvasMaxAreaInBytes: 4 * 40_000_000 })` for A4 scans at 600 dpi. PDF.js keeps one limit per thread, so set it on the first document each thread opens. Outside of browsers, a `pdfjs-dist` set through [`definePDFJSModule`](#definepdfjsmodule) scales down any JPEG 2000 image over 2048 pixels a side, whatever the option says.
 
 ```ts
 function extractImages(

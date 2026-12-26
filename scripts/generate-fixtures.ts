@@ -278,24 +278,49 @@ function buildImages(): Uint8Array {
 }
 
 function buildLargeJPEG2000(): Uint8Array {
-  // Mid-gray throughout, a lossless codestream encoded by OpenJPEG, with the
-  // resolution levels a decoder can stop at for a smaller image.
-  const jpx =
-    '\xFF\x4F\xFF\x51\x00\x29\x00\x00\x00\x00\x10\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00' +
-    '\x00\x00\x10\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x07\x01\x01\xFF\x52\x00' +
-    '\x0C\x00\x00\x00\x01\x00\x01\x08\x00\x00\x01\xFF\x5C\x00\x07\x40\x40\x48\x48\x50\xFF\x90\x00\x0A' +
-    '\x00\x00\x00\x00\x00\x10\x00\x01\xFF\x93\x80\x80\xFF\xD9'
+  const sizes = [
+    [8192, 2],
+    [4200, 4200],
+    [4096, 4096],
+  ] as const
 
   return serializePDF([
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /XObject << /Jpx1 5 0 R >> >> /Contents 4 0 R >>',
-    stream('', 'q 200 0 0 100 0 50 cm /Jpx1 Do Q'),
-    stream(
-      '/Type /XObject /Subtype /Image /Width 4096 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /JPXDecode',
-      jpx,
+    '<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>',
+    ...sizes.map(
+      (_, index) =>
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /XObject << /Jpx1 ${7 + index} 0 R >> >> /Contents 6 0 R >>`,
+    ),
+    stream('', 'q 200 0 0 200 0 0 cm /Jpx1 Do Q'),
+    ...sizes.map(([width, height]) =>
+      stream(
+        `/Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /JPXDecode`,
+        encodeGrayJPEG2000(width, height),
+      ),
     ),
   ])
+
+  /** Leaves every packet of the codestream empty, which decodes to mid-gray. */
+  function encodeGrayJPEG2000(width: number, height: number): string {
+    const size = uint32(width) + uint32(height)
+    const origin = uint32(0) + uint32(0)
+
+    return (
+      `\xFF\x4F\xFF\x51\x00\x29\x00\x00${size}${origin}${size}${origin}\x00\x01\x07\x01\x01` +
+      '\xFF\x52\x00\x0C\x00\x00\x00\x01\x00\x02\x04\x04\x00\x01' +
+      '\xFF\x5C\x00\x0A\x40\x40\x48\x48\x50\x48\x48\x50' +
+      '\xFF\x90\x00\x0A\x00\x00\x00\x00\x00\x11\x00\x01\xFF\x93\x00\x00\x00\xFF\xD9'
+    )
+  }
+
+  function uint32(value: number): string {
+    return String.fromCharCode(
+      value >>> 24,
+      (value >>> 16) & 0xff,
+      (value >>> 8) & 0xff,
+      value & 0xff,
+    )
+  }
 }
 
 function buildOutline(): Uint8Array {
