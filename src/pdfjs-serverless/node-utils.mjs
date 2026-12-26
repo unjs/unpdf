@@ -8,8 +8,8 @@ import { DOMBinaryDataFactory } from './binary-data-factory.mjs'
 export class NodeFilterFactory extends BaseFilterFactory {}
 
 /**
- * Creates the intermediate canvases (soft masks, transparency groups, tiling
- * patterns) with the module `resolveCanvasModule` shares.
+ * Creates the intermediate canvases with the module `resolveCanvasModule`
+ * shares.
  */
 export class NodeCanvasFactory extends BaseCanvasFactory {
   _createCanvas(width, height) {

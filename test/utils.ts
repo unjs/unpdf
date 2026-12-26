@@ -11,6 +11,7 @@ import imagesPDF from './fixtures/images.pdf?bytes'
 import outlinePDF from './fixtures/outline.pdf?bytes'
 import pdflatexImagePDF from './fixtures/pdflatex-image.pdf?bytes'
 import samplePDF from './fixtures/sample.pdf?bytes'
+import scan600DPIPDF from './fixtures/scan-600-dpi.pdf?bytes'
 import scannedPagesPDF from './fixtures/scanned-pages.pdf?bytes'
 import standardFontPDF from './fixtures/standard-font.pdf?bytes'
 import tilingPatternPDF from './fixtures/tiling-pattern.pdf?bytes'
@@ -30,6 +31,7 @@ type FixtureName =
   | 'outline.pdf'
   | 'pdflatex-image.pdf'
   | 'sample.pdf'
+  | 'scan-600-dpi.pdf'
   | 'scanned-pages.pdf'
   | 'standard-font.pdf'
   | 'tiling-pattern.pdf'
@@ -49,6 +51,7 @@ const fixtures: Record<FixtureName, Uint8Array> = {
   'outline.pdf': outlinePDF,
   'pdflatex-image.pdf': pdflatexImagePDF,
   'sample.pdf': samplePDF,
+  'scan-600-dpi.pdf': scan600DPIPDF,
   'scanned-pages.pdf': scannedPagesPDF,
   'standard-font.pdf': standardFontPDF,
   'tiling-pattern.pdf': tilingPatternPDF,

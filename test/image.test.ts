@@ -70,9 +70,21 @@ describe('renderPageAsImage', () => {
     await expect(
       renderPageAsImage(await getPDF('pdflatex-image.pdf'), 1, {
         canvasImport: () => import('@napi-rs/canvas'),
-        scale: 10,
+        scale: 20,
       }),
     ).rejects.toThrow('Page 1 renders to')
+  })
+
+  it('renders an A4 scan at its own 600 dpi within the default maxCanvasPixels', async () => {
+    const result = await renderPageAsImage(await getPDF('scan-600-dpi.pdf'), 1, {
+      canvasImport: () => import('@napi-rs/canvas'),
+      scale: 600 / 72,
+    })
+
+    const { createCanvas, loadImage } = await import('@napi-rs/canvas')
+    const context = createCanvas(1, 1).getContext('2d')
+    context.drawImage(await loadImage(result), 0, 0)
+    expect(Array.from(context.getImageData(0, 0, 1, 1).data)).toEqual([0, 0, 0, 255])
   })
 
   it('renders a page whose canvas fills maxCanvasPixels exactly', async () => {

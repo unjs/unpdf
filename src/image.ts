@@ -13,8 +13,9 @@ import { encodePNG } from './_internal/png'
 import { registerImageDecoders } from './image-decoders'
 import { getResolvedPDFJS, isNode, withDocument } from './utils'
 
-// The PDF.js viewer's default for `maxCanvasPixels`, 128 MiB of RGBA.
-const DEFAULT_MAX_CANVAS_PIXELS = 2 ** 25
+// Fits an A4 scan rendered at its own 600 dpi, which can take two canvases of
+// that size: the page's and the image's.
+const DEFAULT_MAX_CANVAS_PIXELS = 2 ** 27
 
 export interface ExtractImagesOptions {
   /**
@@ -156,12 +157,12 @@ export interface RenderPageAsImageOptions {
   height?: number
   /**
    * Most pixels the canvases of a render may hold at once – the page's own and
-   * the intermediate ones PDF.js draws soft masks and transparency groups into
-   * – pooled with the other renders running on the document. A page's declared
-   * size and nesting set them, so a tiny PDF can otherwise allocate gigabytes.
-   * Renders beyond it throw; pass `Infinity` to lift it.
+   * the intermediate ones PDF.js draws images, soft masks, and transparency
+   * groups into – pooled with the other renders running on the document. The
+   * PDF sets their size and number, so a tiny PDF can otherwise allocate
+   * gigabytes. Renders beyond it throw; pass `Infinity` to lift it.
    *
-   * @default 33_554_432
+   * @default 134_217_728
    */
   maxCanvasPixels?: number
   /** @default 'png' */
@@ -219,7 +220,7 @@ export async function renderPageAsImage(
     }
 
     // The document's own factory, which also serves the intermediate canvases
-    // of soft masks and transparency groups while rendering.
+    // while rendering.
     const canvasFactory = pdf.canvasFactory as PDFCanvasFactory
     const endCanvasPixelLimit = limitCanvasPixels(canvasFactory, maxCanvasPixels)
     let canvasAndContext: CanvasAndContext | undefined

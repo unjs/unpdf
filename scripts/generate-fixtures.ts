@@ -13,6 +13,7 @@ const fixtures: Record<string, () => Uint8Array> = {
   'image-decoders.pdf': buildImageDecoders,
   'images.pdf': buildImages,
   'outline.pdf': buildOutline,
+  'scan-600-dpi.pdf': buildScan600DPI,
   'scanned-pages.pdf': buildScannedPages,
   'standard-font.pdf': buildStandardFont,
   'tiling-pattern.pdf': buildTilingPattern,
@@ -291,6 +292,21 @@ function buildOutline(): Uint8Array {
     '<< /Title (Website) /Parent 6 0 R /Prev 7 0 R /Next 10 0 R /A << /S /URI /URI (https://unjs.io/) >> >>',
     '<< /Title (Chapter 2) /Parent 6 0 R /Prev 9 0 R /Next 11 0 R /A << /S /GoTo /D [5 0 R /XYZ 0 100 0] >> >>',
     '<< /Title (Appendix) /Parent 6 0 R /Prev 10 0 R >>',
+  ])
+}
+
+function buildScan600DPI(): Uint8Array {
+  return serializePDF([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Scan 5 0 R >> >> /Contents 4 0 R >>',
+    stream('', 'q 595 0 0 842 0 0 cm /Scan Do Q'),
+    // CCITT Group 4 encodes a white row below a white one as a single 1 bit, and
+    // `/BlackIs1` turns white into 0, which `/DeviceGray` paints black.
+    stream(
+      '/Type /XObject /Subtype /Image /Width 4960 /Height 7016 /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /CCITTFaxDecode /DecodeParms << /K -1 /Columns 4960 /Rows 7016 /BlackIs1 true >>',
+      '\xFF'.repeat(7016 / 8),
+    ),
   ])
 }
 

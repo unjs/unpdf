@@ -62,10 +62,9 @@ export function injectCanvasConstructors(): void {
 
 /**
  * Caps the pixels a document's canvases hold at once while a render runs on
- * it – the page's own and the intermediate ones PDF.js creates for soft masks
- * and transparency groups, which nest without a limit of their own. Renders
- * running on one document at once pool their caps. Returns a function that
- * ends the render's share.
+ * it – the page's own and the intermediate ones PDF.js creates. Renders running
+ * on one document at once pool their caps. Returns a function that ends the
+ * render's share.
  */
 export function limitCanvasPixels(factory: PDFCanvasFactory, maxPixels: number): () => void {
   const budget = pixelBudgetsByFactory.get(factory) ?? wrapCanvasFactory(factory)
