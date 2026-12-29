@@ -187,10 +187,10 @@ function buildForm(): Uint8Array {
   const appearance = (state: string) => `/AP << /N << /${state} 6 0 R /Off 6 0 R >> >>`
 
   return serializePDF([
-    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R 8 0 R 9 0 R 10 0 R 13 0 R 14 0 R 16 0 R 17 0 R] /DA (/Helv 0 Tf 0 g) >> >>',
+    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R 8 0 R 9 0 R 10 0 R 13 0 R 14 0 R 16 0 R 17 0 R 18 0 R] /DA (/Helv 0 Tf 0 g) >> >>',
     '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 5 0 R /Annots [7 0 R 8 0 R 9 0 R 11 0 R 12 0 R 13 0 R 15 0 R] >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [16 0 R 17 0 R] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 5 0 R /Annots [7 0 R 8 0 R 9 0 R 11 0 R 12 0 R 13 0 R 15 0 R 19 0 R] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [16 0 R 17 0 R 20 0 R] >>',
     stream('', 'BT /F1 12 Tf 10 180 Td (Name) Tj ET'),
     stream('/Type /XObject /Subtype /Form /BBox [0 0 10 10]', ''),
     `<< ${widget} /FT /Tx /T (name) /V (Ada Lovelace) /Rect [60 175 190 195] >>`,
@@ -204,6 +204,9 @@ function buildForm(): Uint8Array {
     `<< ${widget} /Parent 14 0 R /FT /Tx /T (city) /V (London) /Rect [10 50 110 70] >>`,
     `<< ${widget} /FT /Sig /T (signature) /Rect [10 150 110 190] >>`,
     `<< ${widget} /FT /Btn /Ff 65536 /T (submit) /Rect [10 110 60 130] >>`,
+    '<< /FT /Btn /T (contact) /V /phone /Kids [19 0 R 20 0 R] >>',
+    `<< ${widget} /Parent 18 0 R /AS /Off /Rect [10 30 20 40] ${appearance('email')} >>`,
+    `<< ${widget} /Parent 18 0 R /AS /phone /Rect [10 80 20 90] ${appearance('phone')} >>`,
   ])
 }
 

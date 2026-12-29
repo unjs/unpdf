@@ -15,6 +15,7 @@ describe('form fields', () => {
       { name: 'address.city', type: 'text', value: 'London', pageNumber: 1 },
       { name: 'signature', type: 'signature', value: null, pageNumber: 2 },
       { name: 'submit', type: 'button', value: null, pageNumber: 2 },
+      { name: 'contact', type: 'checkbox', value: 'phone', pageNumber: 1 },
     ])
   })
 
