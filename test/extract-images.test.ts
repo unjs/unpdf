@@ -113,24 +113,27 @@ describe('extractImages', () => {
     ])
   })
 
-  it('extracts a JPEG 2000 image 8192 pixels wide in full size', async () => {
-    const images = await extractImages(await getPDF('large-jpeg2000.pdf'), 1)
-
-    expect(images.map(({ width, height }) => ({ width, height }))).toEqual([
-      { width: 8192, height: 2 },
-    ])
-  })
-
-  it('scales a JPEG 2000 image down only beyond the pixel limit, even after a larger image', async () => {
+  it('scales a 4200×4200 JPEG 2000 image down in Cloudflare Workers and extracts it in full size elsewhere', async () => {
     const pdf = await getDocumentProxy(await getPDF('large-jpeg2000.pdf'))
-    const widths = []
-    for (const pageNumber of [2, 3]) {
+    const sizes = []
+    for (const pageNumber of [1, 2, 3]) {
       const [image] = await extractImages(pdf, pageNumber)
-      widths.push(image!.width)
+      sizes.push([image!.width, image!.height])
     }
     await pdf.loadingTask.destroy()
 
-    expect(widths).toEqual(isWorkerd ? [1050, 2048] : [2100, 4096])
+    expect(sizes).toEqual([
+      [8192, 2],
+      ...(isWorkerd
+        ? [
+            [1050, 1050],
+            [2048, 2048],
+          ]
+        : [
+            [4200, 4200],
+            [4096, 4096],
+          ]),
+    ])
   })
 
   it.skipIf(isWorkerd)('encodes PNGs that decode to the pixels of each image', async () => {
