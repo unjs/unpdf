@@ -36,16 +36,26 @@ export async function extractFormFields(
     const fields: FormField[] = []
 
     for (const [name, fieldObjects] of (await pdf.getFieldObjects()) ?? []) {
-      const field = (fieldObjects as PDFJSFieldObject[]).find((fieldObject) => fieldObject.type)
+      const widgets = (fieldObjects as PDFJSFieldObject[]).filter((fieldObject) => fieldObject.type)
+      const field = widgets[0]
       if (!field) {
         continue
       }
+
+      const value =
+        field.type === 'button'
+          ? null
+          : field.type === 'checkbox'
+            ? (widgets.find((widget) => widget.value && widget.value !== 'Off')?.value ??
+              field.value ??
+              null)
+            : (field.value ?? null)
 
       fields.push({
         name,
         type: field.type as FormField['type'],
         // PDF.js reports a push button, which holds no value, as `'Off'`.
-        value: field.type === 'button' ? null : (field.value ?? null),
+        value,
         pageNumber: field.page >= 0 ? field.page + 1 : null,
       })
     }
