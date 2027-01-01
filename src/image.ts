@@ -215,11 +215,15 @@ export async function renderPageAsImage(
     }
 
     const viewport = page.getViewport({ scale })
+    // A canvas drops the fraction of its size. The tolerance keeps floating-point
+    // error from costing a pixel.
+    const width = Math.floor(viewport.width + 1e-6)
+    const height = Math.floor(viewport.height + 1e-6)
     const { maxCanvasPixels = DEFAULT_MAX_CANVAS_PIXELS } = options
     // Negated, so a size of `NaN` throws too.
-    if (!(viewport.width * viewport.height <= maxCanvasPixels)) {
+    if (!(width * height <= maxCanvasPixels)) {
       throw new Error(
-        `Page ${pageNumber} renders to ${Math.round(viewport.width)}×${Math.round(viewport.height)} pixels, more than maxCanvasPixels (${maxCanvasPixels}).`,
+        `Page ${pageNumber} renders to ${width}×${height} pixels, more than maxCanvasPixels (${maxCanvasPixels}).`,
       )
     }
 
@@ -230,7 +234,7 @@ export async function renderPageAsImage(
     let canvasAndContext: CanvasAndContext | undefined
 
     try {
-      canvasAndContext = canvasFactory.create(viewport.width, viewport.height)
+      canvasAndContext = canvasFactory.create(width, height)
       const { canvas } = canvasAndContext
       await page.render({ canvas: canvas as HTMLCanvasElement, viewport }).promise
 
