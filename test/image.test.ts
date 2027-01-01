@@ -48,31 +48,37 @@ describe('renderPageAsImage', () => {
     expect(result).toMatch(/^data:image\/jpeg;base64,/)
   })
 
-  it.each(['scale', 'width', 'height'])('rejects a %s of 0', async (option) => {
+  it.each([
+    ['scale', 0],
+    ['width', 0],
+    ['height', 0],
+    ['width', 0.5],
+  ])('rejects a %s of %s', async (option, size) => {
     await expect(
       renderPageAsImage(await getPDF('pdflatex-image.pdf'), 1, {
         canvasImport: () => import('@napi-rs/canvas'),
-        [option]: 0,
+        [option]: size,
       }),
     ).rejects.toThrow('Invalid canvas size')
   })
 
   it.each([
-    // On these pages, the scale for the size times the page's side is just below it.
+    // The scaled page side comes out just below each of these sizes.
     { fixture: 'pdflatex-image.pdf', option: 'height', size: 1000, expected: [707, 1000] },
     { fixture: 'sample.pdf', option: 'width', size: 650, expected: [650, 919] },
-    // A square page, whose height isn't asked for but comes out the same.
+    // The height, which isn't asked for, comes out just below 201 too.
     { fixture: 'form.pdf', option: 'width', size: 201, expected: [201, 201] },
   ] as const)(
-    'renders $fixture at a $option of $size',
+    'renders a page at the full $option of $size',
     async ({ fixture, option, size, expected }) => {
       const result = await renderPageAsImage(await getPDF(fixture), 1, {
         canvasImport: () => import('@napi-rs/canvas'),
         [option]: size,
       })
-      const header = new DataView(result.buffer, result.byteOffset)
 
-      expect([header.getUint32(16), header.getUint32(20)]).toEqual(expected)
+      const { loadImage } = await import('@napi-rs/canvas')
+      const { width, height } = await loadImage(result)
+      expect([width, height]).toEqual(expected)
     },
   )
 
@@ -109,7 +115,9 @@ describe('renderPageAsImage', () => {
   it('renders a page whose canvas fills maxCanvasPixels exactly', async () => {
     const result = await renderPageAsImage(await getPDF('scanned-pages.pdf'), 3, {
       canvasImport: () => import('@napi-rs/canvas'),
-      maxCanvasPixels: 200 * 100,
+      // The page comes out at 29×14.5, which a canvas cuts to 29×14.
+      width: 29,
+      maxCanvasPixels: 29 * 14,
     })
 
     expect(Array.from(result.subarray(0, 8))).toEqual(PNG_SIGNATURE)

@@ -215,13 +215,15 @@ export async function renderPageAsImage(
     }
 
     const viewport = page.getViewport({ scale })
-    const width = snapToInteger(viewport.width)
-    const height = snapToInteger(viewport.height)
+    // A canvas drops the fraction of its size. The tolerance keeps floating-point
+    // error from costing a pixel.
+    const width = Math.floor(viewport.width + 1e-6)
+    const height = Math.floor(viewport.height + 1e-6)
     const { maxCanvasPixels = DEFAULT_MAX_CANVAS_PIXELS } = options
     // Negated, so a size of `NaN` throws too.
     if (!(width * height <= maxCanvasPixels)) {
       throw new Error(
-        `Page ${pageNumber} renders to ${Math.round(width)}×${Math.round(height)} pixels, more than maxCanvasPixels (${maxCanvasPixels}).`,
+        `Page ${pageNumber} renders to ${width}×${height} pixels, more than maxCanvasPixels (${maxCanvasPixels}).`,
       )
     }
 
@@ -271,15 +273,6 @@ export async function renderPageAsImage(
       endCanvasPixelLimit()
     }
   })
-}
-
-/**
- * Rounds a length that misses an integer only by floating-point error. A canvas
- * drops the fraction of its size, so 999.9999999999999 would lose a pixel.
- */
-function snapToInteger(length: number): number {
-  const integer = Math.round(length)
-  return Math.abs(length - integer) < 1e-6 ? integer : length
 }
 
 function getPageObject(page: PDFPageProxy, objectId: string): Promise<PDFJSImageData | null> {
